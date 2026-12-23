@@ -22,15 +22,15 @@ input:not([type=file]){font:inherit;color:var(--txt);background:var(--soft);bord
 <div class="card"><h2>Meus timbres</h2><div class="row"><input id="pname" placeholder="Nome do timbre" aria-label="Nome do timbre" maxlength="30"><button id="save">Salvar</button><button id="del">Apagar selecionado</button></div><div class="row" id="presets" style="margin-top:10px"></div></div>
 <div class="card"><h2>Controles MIDI</h2><div class="row"><button id="learn">Mapear controle</button><button id="unmap">Limpar mapa</button><span id="lst" class="mut" role="status">Clique em Mapear, toque num botão giratório da tela e depois mexa no controle do teclado.</span></div></div>
 <div class="card"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down">Oitava −</button><button id="up">Oitava +</button><span class="mut">No computador: A W S E D F T G Y H U J K</span></div><div class="keys" id="keys"></div></div>
-</main><script>
+<p>Sons gravados: <a href="https://github.com/nbrosowsky/tonejs-instruments" style="color:var(--ac)">tonejs-instruments</a> e Salamander Grand Piano (Alexander Holm), licença <a href="https://creativecommons.org/licenses/by/3.0/" style="color:var(--ac)">CC BY 3.0</a>, cortados e recomprimidos.</p></main><script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 const P={vol:80,pad:60,atk:5,rel:30,cut:80,rev:30,dly:0};
 const S={},load=(k,d)=>{try{return JSON.parse(localStorage.getItem('tl-'+k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem('tl-'+k,JSON.stringify(v))}catch{}};
 let presets=load('presets',[]),cur=-1,map=load('map',{}),learning=false,target=null;
 let ac,master,filt,rev,dly,padBus,inst=0,sample=null,oct=4,sustain=false,bend=0;
 /* [nome, ondas [forma, múltiplo, volume, desafinação], ataque, decaimento, sustentação] */
-const I=[['Piano elétrico',[['sine',1,1,0],['sine',2,.3,3],['triangle',4,.08,0]],.005,1.8,.15],['Órgão',[['sine',1,.6,0],['sine',2,.4,0],['sine',3,.3,0],['sine',4,.2,0]],.01,.1,1],['Cordas',[['sawtooth',1,.3,-9],['sawtooth',1,.3,9],['sawtooth',2,.08,4]],.25,.5,.85],['Metais',[['sawtooth',1,.4,-4],['square',1,.15,4]],.06,.3,.7],['Synth lead',[['square',1,.3,0],['sawtooth',1,.3,12]],.01,.2,.8],['Baixo',[['sawtooth',.5,.4,0],['sine',.5,.7,0]],.005,.4,.5],['Sinos',[['sine',1,.7,0],['sine',2.76,.35,0],['sine',5.4,.15,0]],.002,2.5,0]];
-const PADS=[['Quente',[['sawtooth',1,.2,-8],['sawtooth',1,.2,8],['sine',.5,.5,0]],900],['Cordas',[['sawtooth',1,.2,-12],['sawtooth',2,.1,10],['sawtooth',1,.2,5]],2600],['Brilhante',[['triangle',1,.3,-6],['triangle',2,.25,7],['sine',4,.08,3]],6000],['Atmosfera',[['sine',1,.4,-5],['sine',3,.12,9],['triangle',.5,.3,4]],1800],['Órgão suave',[['sine',1,.4,0],['sine',2,.25,2],['sine',4,.12,-2]],3500]];
+const I=[['Piano elétrico',[['sine',1,1,0],['sine',2,.3,3],['triangle',4,.08,0]],.005,1.8,.15],['Órgão',[['sine',1,.6,0],['sine',2,.4,0],['sine',3,.3,0],['sine',4,.2,0]],.01,.1,1],['Cordas',[['sawtooth',1,.3,-9],['sawtooth',1,.3,9],['sawtooth',2,.08,4]],.25,.5,.85],['Metais',[['sawtooth',1,.4,-4],['square',1,.15,4]],.06,.3,.7],['Synth lead',[['square',1,.3,0],['sawtooth',1,.3,12]],.01,.2,.8],['Baixo',[['sawtooth',.5,.4,0],['sine',.5,.7,0]],.005,.4,.5],['Sinos',[['sine',1,.7,0],['sine',2.76,.35,0],['sine',5.4,.15,0]],.002,2.5,0],['EP Tine',[['sine',1,1,0],['sine',1,.35,6],['sine',7,.12,0]],.003,2.2,.1],['EP Anos 80',[['sine',1,.8,-5],['sine',1,.6,7],['sine',14,.05,0]],.003,2.8,.12],['Clav',[['square',1,.35,0],['sawtooth',2,.2,3]],.002,.5,.05],['Super Saw',[['sawtooth',1,.18,-18],['sawtooth',1,.18,-9],['sawtooth',1,.18,0],['sawtooth',1,.18,9],['sawtooth',1,.18,18]],.02,.6,.8],['Synth Strings',[['sawtooth',1,.22,-11],['sawtooth',1,.22,11],['sawtooth',2,.12,-4]],.35,.8,.9],['Synth Brass',[['sawtooth',1,.3,-7],['sawtooth',1,.3,7],['square',.5,.12,0]],.08,.6,.65],['Synth Bass',[['square',.5,.35,0],['sawtooth',.5,.35,5],['sine',.25,.3,0]],.003,.35,.3],['Acordeão',[['sawtooth',1,.25,-10],['square',1,.18,10],['sawtooth',2,.1,0]],.04,.2,.95],["Piano de cauda", null, 0.003, 1, 1, {"id": "grand", "n": [36, 48, 60, 72, 84], "g": 1.6}],["Órgão real", null, 0.01, 1, 1, {"id": "organ", "n": [24, 39, 54, 69, 84], "g": 1}],["Violino", null, 0.08, 1, 1, {"id": "violin", "n": [55, 64, 76, 84, 96], "g": 1}],["Violoncelo", null, 0.08, 1, 1, {"id": "cello", "n": [36, 45, 54, 63, 72], "g": 1}],["Saxofone", null, 0.03, 1, 1, {"id": "saxophone", "n": [49, 56, 65, 73, 81], "g": 1}],["Trompete", null, 0.02, 1, 1, {"id": "trumpet", "n": [48, 57, 65, 74, 84], "g": 1}],["Trompa", null, 0.05, 1, 1, {"id": "french-horn", "n": [33, 43, 53, 60, 77], "g": 1}],["Flauta", null, 0.04, 1, 1, {"id": "flute", "n": [60, 69, 76, 88, 96], "g": 1}],["Violão nylon", null, 0.003, 1, 1, {"id": "guitar-nylon", "n": [35, 47, 59, 71, 82], "g": 1.3}],["Guitarra", null, 0.003, 1, 1, {"id": "guitar-electric", "n": [37, 48, 60, 72, 84], "g": 1.2}],["Baixo elétrico", null, 0.003, 1, 1, {"id": "bass-electric", "n": [25, 37, 49, 61, 73], "g": 1.2}],["Harpa", null, 0.003, 1, 1, {"id": "harp", "n": [28, 45, 65, 83, 101], "g": 1.3}],["Xilofone", null, 0.002, 1, 1, {"id": "xylophone", "n": [67, 79, 84, 96, 108], "g": 1}]];
+const PADS=[['Quente',[['sawtooth',1,.2,-8],['sawtooth',1,.2,8],['sine',.5,.5,0]],900],['Cordas',[['sawtooth',1,.2,-12],['sawtooth',2,.1,10],['sawtooth',1,.2,5]],2600],['Brilhante',[['triangle',1,.3,-6],['triangle',2,.25,7],['sine',4,.08,3]],6000],['Atmosfera',[['sine',1,.4,-5],['sine',3,.12,9],['triangle',.5,.3,4]],1800],['Órgão suave',[['sine',1,.4,0],['sine',2,.25,2],['sine',4,.12,-2]],3500],['Analógico',[['sawtooth',1,.18,-15],['sawtooth',1,.18,15],['square',.5,.1,3]],1500],['Coral',[['triangle',1,.3,-10],['triangle',1,.3,10],['sine',2,.15,6],['sine',3,.06,-6]],2200],['Shimmer',[['sine',1,.3,-4],['sine',2,.25,8],['sine',4,.18,-8],['triangle',8,.04,5]],9000],['Escuro',[['sawtooth',.5,.22,-7],['sawtooth',1,.15,7],['sine',.5,.4,0]],450],['Vidro',[['sine',1,.4,0],['sine',2.01,.2,0],['sine',5.02,.05,0]],7000],['Sintetizador 80',[['square',1,.12,-12],['sawtooth',1,.2,12],['sawtooth',2,.08,-3]],3200],['Metais suaves',[['sawtooth',1,.25,-5],['sawtooth',1,.25,5],['triangle',2,.1,0]],1200],['Flautas',[['sine',1,.5,-7],['sine',1,.3,7],['triangle',2,.08,0]],4000],['Grave profundo',[['sine',.5,.6,0],['triangle',.5,.25,6],['sine',1,.2,-6]],700],['Celestial',[['triangle',2,.2,-9],['triangle',2,.2,9],['sine',1,.3,0],['sine',6,.05,4]],5000]];
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
   ac=new(window.AudioContext||window.webkitAudioContext)();
@@ -41,6 +41,10 @@ function audio(){
   const d=ac.createDelay(),fb=g();d.delayTime.value=.38;fb.gain.value=.35;dly=g();filt.connect(dly);dly.connect(d);d.connect(fb).connect(d);d.connect(master);apply();
 }
 function apply(){if(!ac)return;master.gain.value=P.vol/100*.6;padBus.gain.value=P.pad/100;filt.frequency.value=80*2**(P.cut/100*7.8);rev.gain.value=P.rev/100;dly.gain.value=P.dly/100*.7}
+const buffers={};
+function loadInst(i){const m=I[i]?.[5];if(!m||!ac)return;if(buffers[m.id])return;const b=buffers[m.id]={};$('st').textContent='Carregando '+I[i][0]+'…';
+  Promise.all(m.n.map(async k=>{const r=await fetch(`s-${m.id}-${k}.mp3`);if(!r.ok)throw 0;b[k]=await ac.decodeAudioData(await r.arrayBuffer())})).then(()=>$('st').textContent=I[i][0]+' pronto.').catch(()=>{delete buffers[m.id];$('st').textContent='Não foi possível carregar '+I[i][0]+'. Confira se os arquivos de som foram enviados.'})}
+function sampled(n,m){const b=buffers[m.id],ks=Object.keys(b||{}).map(Number);if(!ks.length)return;const k=ks.reduce((x,y)=>Math.abs(y-n)<Math.abs(x-n)?y:x),g=ac.createGain(),o=ac.createBufferSource();o.buffer=b[k];o.playbackRate.value=2**((n-k)/12);o.detune.value=bend;o.base=0;g.gain.value=0;const lv=ac.createGain();lv.gain.value=m.g;o.connect(g).connect(lv).connect(filt);o.start();return{g,os:[o]}}
 const freq=n=>440*2**((n-69)/12);
 function voice(n,waves,out,level){const g=ac.createGain();g.gain.value=0;g.connect(out);
   const os=waves.map(([t,m,v,det])=>{const o=ac.createOscillator(),a=ac.createGain();o.type=t;o.frequency.value=freq(n)*m;o.detune.value=det+bend;a.gain.value=v*level;o.base=det;o.connect(a).connect(g);o.start();return o});return{g,os}}
@@ -48,11 +52,12 @@ function release(v,t){const now=ac.currentTime;v.g.gain.cancelScheduledValues(no
 const live=new Map(),held=new Set();
 const paint=(n,on)=>document.querySelector(`[data-n="${n}"]`)?.classList.toggle('on',on);
 function noteOn(n,vel=100){audio();if(live.has(n))release(live.get(n),.05);held.add(n);
-  const [,w,a,dec,sus]=I[inst]||I[0];let v;
+  const[,w,a,dec,sus,smp]=I[inst]||I[0];let v;
   if(sample&&inst<0){const g=ac.createGain(),o=ac.createBufferSource();o.buffer=sample;o.playbackRate.value=2**((n-60)/12);o.detune.value=bend;o.base=0;g.gain.value=0;o.connect(g).connect(filt);o.start();v={g,os:[o]}}
+  else if(smp){loadInst(inst);v=sampled(n,smp);if(!v){held.delete(n);return}}
   else v=voice(n,w,filt,.5);
-  const t=ac.currentTime,pk=(vel/127)**1.4,at=a+P.atk/100*1.5;v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(pk,t+at);
-  if(inst>=0)v.g.gain.setTargetAtTime(pk*sus,t+at,dec/3);live.set(n,v);paint(n,true)}
+  const t=ac.currentTime,pk=(vel/127)**1.4,at=a+P.atk/100*1.5*(smp?.3:1);v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(pk,t+at);
+  if(inst>=0&&!smp)v.g.gain.setTargetAtTime(pk*sus,t+at,dec/3);live.set(n,v);paint(n,true)}
 function noteOff(n){held.delete(n);paint(n,false);if(sustain||!live.has(n))return;release(live.get(n),.05+P.rel/100*3);live.delete(n)}
 /* pads: um acorde sustentado por vez, com transição suave */
 const N=['Dó','Dó♯','Ré','Mi♭','Mi','Fá','Fá♯','Sol','Lá♭','Lá','Si♭','Si'];let minor=false,pad=null,padKey=null;
@@ -63,7 +68,7 @@ function drawPads(){const g=$('grid');g.textContent='';N.forEach((name,k)=>{cons
 PADS.forEach((p,i)=>{const o=el('option','Pad '+p[0]);o.value=i;$('ptype').append(o)});
 $('ptype').onchange=()=>{if(padKey!==null)playPad(padKey)};$('stop').onclick=()=>{stopPad();padKey=null;drawPads()};
 for(const[id,m]of[['maj',false],['min',true]])$(id).onclick=()=>{minor=m;$('maj').className=m?'':'on';$('min').className=m?'on':'';stopPad();padKey=null;drawPads()};
-function drawList(){const l=$('list');l.textContent='';I.map((x,i)=>[x[0],i]).concat(sample?[['Meu áudio',-1]]:[]).forEach(([t,i])=>{const b=el('button',t,inst===i?'on':'');b.onclick=()=>{inst=i;drawList()};l.append(b)})}
+function drawList(){const l=$('list');l.textContent='';I.map((x,i)=>[x[0],i]).concat(sample?[['Meu áudio',-1]]:[]).forEach(([t,i])=>{const b=el('button',t,inst===i?'on':'');b.onclick=()=>{audio();inst=i;loadInst(i);drawList()};l.append(b)})}
 $('file').onchange=async e=>{audio();try{sample=await ac.decodeAudioData(await e.target.files[0].arrayBuffer());inst=-1;drawList()}catch(x){$('st').textContent='Não foi possível abrir este áudio.'}};
 for(const[key,name]of[['vol','Volume'],['pad','Volume do pad'],['atk','Ataque'],['rel','Release'],['cut','Brilho'],['rev','Reverb'],['dly','Delay']]){
   const w=el('div',undefined,'k'),k=el('i'),o=el('output');w.append(k,o,el('span',name));$('knobs').append(w);
@@ -92,7 +97,7 @@ function pick(key,name){if(learning){target=key;$('lst').textContent='Agora mexa
 $('learn').onclick=()=>{learning=!learning;target=null;$('learn').className=learning?'on':'';$('lst').textContent=learning?'Toque num botão giratório da tela.':'Mapeamento cancelado.'};
 $('unmap').onclick=()=>{map={};keep('map',map);$('lst').textContent='Mapa apagado.'};
 function drawPresets(){const l=$('presets');l.textContent=presets.length?'':'Nenhum timbre salvo.';presets.forEach((p,i)=>{const b=el('button',(i+1)+'. '+p.name,cur===i?'on':'');b.onclick=()=>usePreset(i);l.append(b)})}
-function usePreset(i){const p=presets[i];cur=i;inst=p.inst;for(const k in p.P)S[k]?.(p.P[k]);$('pname').value=p.name;drawList();drawPresets()}
+function usePreset(i){const p=presets[i];cur=i;inst=p.inst;audio();loadInst(inst);for(const k in p.P)S[k]?.(p.P[k]);$('pname').value=p.name;drawList();drawPresets()}
 $('save').onclick=()=>{const name=$('pname').value.trim()||'Timbre '+(presets.length+1),p={name,P:{...P},inst:Math.max(0,inst)},i=presets.findIndex(x=>x.name===name);if(i<0)cur=presets.push(p)-1;else presets[cur=i]=p;keep('presets',presets);drawPresets()};
 $('del').onclick=()=>{if(cur<0)return;presets.splice(cur,1);cur=-1;$('pname').value='';keep('presets',presets);drawPresets()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.className=x===b?'on':'');for(const id of['inst','pads'])$(id).hidden=id!==b.dataset.t});
