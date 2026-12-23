@@ -34,6 +34,8 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 <section class="card" data-page="inicio"><h2>Projeto</h2><div class="row"><select id="proj" aria-label="Projetos salvos"></select><input id="pname" placeholder="Nome do projeto" aria-label="Nome do projeto" maxlength="30"><button id="save">Salvar</button><button id="saveas">Salvar como novo</button><button id="del">Apagar</button><button id="prev" data-map="prev">◀ Anterior</button><button id="next" data-map="next">Próximo ▶</button></div>
 <div class="row" style="margin-top:8px"><select id="style" aria-label="Estilo para gerar"></select><button id="gen">Gerar projeto</button><button id="export">Exportar arquivo</button><label>Importar <input type="file" id="import" accept=".json"></label></div></section>
 
+<section class="card" data-page="inicio"><h2>Timbres</h2><div class="row" id="quicklayers"></div><div class="row" id="timbres" style="margin-top:10px"></div><p>Escolha a camada e toque num timbre. Para juntar timbres, adicione outra camada.</p></section>
+
 <section class="card" id="pads"><h2>Pads rápidos</h2><div class="pads" id="grid"></div><div class="row"><button id="maj">Maiores</button><button id="min">Menores</button><select id="ptype" aria-label="Tipo de pad"></select><button id="stop" data-map="padstop">Parar pad</button></div><div class="h" style="margin-top:8px"><span>Volume</span><input type="range" id="padvol" data-map="padvol" aria-label="Volume do pad"><output></output></div></section>
 
 <section class="card" data-page="mesa"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Mesa de timbres</h2><button id="add">+ Camada</button></div><div id="mixer" style="margin-top:10px"></div></section>
@@ -145,20 +147,28 @@ function fader(map,label){const w=el('div',undefined,'f'),i=el('input');i.datase
 function hbar(map,label){const w=el('div',undefined,'h'),i=el('input');i.dataset.map=map;i.setAttribute('aria-label',label);w.append(el('span',label),i,el('output'));return[w,i]}
 function select(opts,value,label,onchange){const s=el('select');for(const[v,t]of opts){const o=el('option',t);o.value=v;s.append(o)}s.value=value;s.setAttribute('aria-label',label);s.onchange=()=>onchange(s.value);return s}
 function toggleLayer(i,on){const l=P.layers[i];if(!l)return;l.on=on??!l.on;if(!l.on)for(const n of[...live.keys()])drop(n,v=>v.layer===i,.1);else loadInst(l.inst);work();drawMixer()}
+function setInst(i,v){const l=P.layers[i];if(!l)return;for(const n of[...live.keys()])drop(n,z=>z.layer===i,.1);const q=layer(v);Object.assign(l,{inst:q.inst,low:q.low,mid:q.mid,high:q.high});audio();loadInst(l.inst);apply();work();drawMixer()}
+/* seleção rápida de timbres na tela inicial */
+let sel=0;
+function drawQuick(){const a=$('quicklayers'),b=$('timbres');a.textContent='';b.textContent='';sel=Math.min(sel,P.layers.length-1);const l=P.layers[sel],nome=x=>x<0?'Meu áudio':I[x][0];
+  P.layers.forEach((q,i)=>{const c=el('button',(i+1)+'. '+nome(q.inst)+(q.on?'':' (desligada)'),i===sel?'on':'');c.setAttribute('aria-pressed',i===sel);c.onclick=()=>{sel=i;drawQuick()};a.append(c)});
+  const add=el('button','+ Camada');add.disabled=P.layers.length>=6;add.onclick=()=>{sel=P.layers.length;$('add').click()};
+  const on=el('button',l.on?'Desligar camada':'Ligar camada');on.onclick=()=>toggleLayer(sel);a.append(add,on);
+  I.map((x,i)=>[i,x[0]]).concat(sample?[[-1,'Meu áudio']]:[]).forEach(([i,t])=>{const c=el('button',t,l.inst===i?'on':'');c.setAttribute('aria-pressed',l.inst===i);c.onclick=()=>setInst(sel,i);b.append(c)})}
 function drawMixer(){const m=$('mixer');m.textContent='';for(const k in binds)if(k.startsWith('L'))delete binds[k];
   P.layers.forEach((l,i)=>{const s=el('div',undefined,'strip'+(l.on?'':' off')),head=el('div',undefined,'row');
     const on=el('button',l.on?'Ligado':'Desligado',l.on?'on':'');on.dataset.map='L'+i+'.on';on.setAttribute('aria-pressed',l.on);on.onclick=()=>toggleLayer(i);
     const x=el('button','✕');x.setAttribute('aria-label','Remover camada '+(i+1));x.disabled=P.layers.length<2;x.onclick=()=>{panic();P.layers.splice(i,1);work();apply();drawMixer()};
     head.style.justifyContent='space-between';head.append(on,x);
     const opts=I.map((q,k)=>[k,q[0]]);if(sample||l.inst<0)opts.push([-1,'Meu áudio']);
-    const inst=select(opts,l.inst,'Timbre da camada '+(i+1),v=>{for(const n of[...live.keys()])drop(n,z=>z.layer===i,.1);const q=layer(+v);Object.assign(l,{inst:q.inst,low:q.low,mid:q.mid,high:q.high});audio();loadInst(l.inst);apply();work();drawMixer()});
+    const inst=select(opts,l.inst,'Timbre da camada '+(i+1),v=>setInst(i,+v));
     const f=el('div',undefined,'faders'),[vw,v]=fader('L'+i+'.vol','Volume'),[iw,it]=fader('L'+i+'.int','Intensid.');f.append(vw,iw);
     s.append(head,inst,f);m.append(s);
     slider(v,0,100,()=>l.vol,x=>l.vol=x);slider(it,0,100,()=>l.int,x=>l.int=x);
     const eq=el('div',undefined,'knobs');for(const[k,t]of[['low','Grave'],['mid','Médio'],['high','Agudo']])eq.append(knob('L'+i+'.'+k,t,()=>l[k],x=>l[k]=x));s.append(eq);
     s.append(select([[-2,'2 oitavas abaixo'],[-1,'1 oitava abaixo'],[0,'Oitava normal'],[1,'1 oitava acima'],[2,'2 oitavas acima']],l.oct,'Oitava da camada',v=>{l.oct=+v;work()}),
       select([['all','Teclado todo'],['left','Mão esquerda'],['right','Mão direita']],l.zone,'Região do teclado',v=>{l.zone=v;work()}))});
-  $('add').disabled=P.layers.length>=6}
+  $('add').disabled=P.layers.length>=6;drawQuick()}
 $('add').onclick=()=>{audio();P.layers.push(layer(NI('Synth Strings'),{vol:60}));apply();loadAll();work();drawMixer()};
 function drawFx(){const box=$('fx');box.textContent='';for(const[k,t]of FX){const[w,r]=hbar(k,t);box.append(w);slider(r,0,100,()=>P.fx[k],v=>P.fx[k]=v)}
   slider($('padvol'),0,100,()=>P.padvol,v=>P.padvol=v)}
