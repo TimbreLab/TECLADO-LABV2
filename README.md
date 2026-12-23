@@ -11,3 +11,6 @@ Use Chrome ou Edge para conectar o teclado MIDI. Os timbres ficam salvos apenas 
 ## Créditos dos sons (CC BY 3.0, cortados e recomprimidos)
 - tonejs-instruments, de Nicholaus P. Brosowsky: https://github.com/nbrosowsky/tonejs-instruments
 - Salamander Grand Piano V3, de Alexander Holm
+
+## Mesa de timbres
+Até 6 camadas com fader, intensidade, equalização e região do teclado; pads rápidos (teclas 1 a =); projetos (salvar, gerar, exportar, importar) e mapeamento MIDI. Tudo fica salvo no navegador.
