@@ -14,3 +14,6 @@ Use Chrome ou Edge para conectar o teclado MIDI. Os timbres ficam salvos apenas 
 
 ## Mesa de timbres
 Até 6 camadas com fader, intensidade, equalização e região do teclado; pads rápidos (teclas 1 a =); projetos (salvar, gerar, exportar, importar) e mapeamento MIDI. Tudo fica salvo no navegador.
+
+## Importar timbres
+12 slots para áudios próprios, com nome, nota original, volume e repetição. Ficam salvos no navegador (IndexedDB) e não entram no arquivo de projetos exportado.
