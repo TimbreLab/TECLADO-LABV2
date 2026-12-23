@@ -19,6 +19,12 @@ button.on{background:var(--ac);border-color:var(--ac);color:#001318;box-shadow:0
 body.learning [data-map]{outline:2px dashed #ffd23f;outline-offset:2px;cursor:crosshair}body.learning [data-map].wait{outline:3px solid #ffd23f;box-shadow:0 0 16px #ffd23f}
 .nav a{font:inherit;text-decoration:none;color:var(--txt);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 18px}.nav a.on{background:var(--ac);border-color:var(--ac);color:#001318}
 .knobs{display:flex;justify-content:space-between;gap:4px}.k{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mut)}.k i{width:46px;height:46px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:conic-gradient(from 225deg,var(--ac) var(--a),var(--line) 0 270deg,#0000 0)}.k i::before{content:'';position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2b3646,#07090d 70%)}.k i::after{content:'';position:absolute;left:calc(50% - 1.5px);top:7px;width:3px;height:11px;border-radius:2px;background:var(--txt);transform-origin:50% 16px;rotate:calc(var(--a) - 135deg)}.k output{color:var(--txt)}
+/* na página da mesa, os pads ficam numa coluna lateral */
+body.mesa main{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px;align-content:start;overflow-x:clip}body.mesa main>*{grid-column:1/-1;min-width:0}
+body.mesa main>[data-page=mesa],body.mesa main>#kb{grid-column:2}
+body.mesa main>#pads{grid-column:1;grid-row:4/span 3;align-self:start;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
+body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:1 1 auto}body.mesa #pads select{width:100%}body.mesa #pads .h{grid-template-columns:1fr 26px}body.mesa #pads .h span{grid-column:1/-1}
+@media(max-width:700px){body.mesa main{grid-template-columns:118px minmax(0,1fr);column-gap:6px;padding-left:6px;padding-right:6px}body.mesa .pads{grid-template-columns:repeat(2,1fr)}body.mesa #pads{padding:7px}body.mesa #pads button,body.mesa #pads select{padding-left:4px;padding-right:4px;font-size:13px}body.mesa .card:not(#pads){padding:9px}body.mesa .strip{flex-basis:170px}}
 </style></head><body><main>
 <h1><img src="icon-192.png" alt="">Teclado Lab</h1>
 <div class="row" style="margin-top:10px"><button id="midi">Conectar MIDI</button><button id="learn">Mapear</button><button id="panic" data-map="panic">Silenciar tudo</button><button id="install" hidden>Instalar app</button><span id="st" class="mut" role="status">Toque nas teclas ou conecte um controlador.</span></div>
@@ -34,7 +40,7 @@ body.learning [data-map]{outline:2px dashed #ffd23f;outline-offset:2px;cursor:cr
 
 <section class="card" data-page="mesa"><h2>Geral</h2><div class="fx" id="fx"></div></section>
 
-<section class="card"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div class="keys" id="keys"></div></section>
+<section class="card" id="kb"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div class="keys" id="keys"></div></section>
 
 <section class="card" data-page="inicio"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
 <p><label><input type="checkbox" id="latch"> Meus botões já alternam sozinhos entre ligado e desligado</label></p>
@@ -253,7 +259,7 @@ addEventListener('keyup',e=>{if(pressed[e.code]){noteOff(pressed[e.code]);delete
 let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('install').hidden=false});$('install').onclick=()=>{ev.prompt();$('install').hidden=true};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
-function route(){const page=location.hash==='#mesa'?'mesa':'inicio';document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
+function route(){const page=location.hash==='#mesa'?'mesa':'inicio';document.body.classList.toggle('mesa',page==='mesa');document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
   for(const n of['inicio','mesa']){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 drawKeys();drawProjects();drawMaps();show();
