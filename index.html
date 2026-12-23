@@ -17,22 +17,26 @@ button.on{background:var(--ac);border-color:var(--ac);color:#001318;box-shadow:0
 .fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .keys{display:flex;position:relative;height:130px;margin-top:10px;touch-action:none;user-select:none}.keys div{flex:1;background:#e6f6ff;border:1px solid #07090d;border-radius:0 0 6px 6px}.keys div.b{flex:none;position:absolute;width:4.4%;height:60%;background:#10151f;translate:-50% 0;z-index:1}.keys div.on{background:var(--ac)}
 body.learning [data-map]{outline:2px dashed #ffd23f;outline-offset:2px;cursor:crosshair}body.learning [data-map].wait{outline:3px solid #ffd23f;box-shadow:0 0 16px #ffd23f}
+.nav a{font:inherit;text-decoration:none;color:var(--txt);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 18px}.nav a.on{background:var(--ac);border-color:var(--ac);color:#001318}
+.knobs{display:flex;justify-content:space-between;gap:4px}.k{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mut)}.k i{width:46px;height:46px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:conic-gradient(from 225deg,var(--ac) var(--a),var(--line) 0 270deg,#0000 0)}.k i::before{content:'';position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2b3646,#07090d 70%)}.k i::after{content:'';position:absolute;left:calc(50% - 1.5px);top:7px;width:3px;height:11px;border-radius:2px;background:var(--txt);transform-origin:50% 16px;rotate:calc(var(--a) - 135deg)}.k output{color:var(--txt)}
 </style></head><body><main>
 <h1><img src="icon-192.png" alt="">Teclado Lab</h1>
 <div class="row" style="margin-top:10px"><button id="midi">Conectar MIDI</button><button id="learn">Mapear</button><button id="panic" data-map="panic">Silenciar tudo</button><button id="install" hidden>Instalar app</button><span id="st" class="mut" role="status">Toque nas teclas ou conecte um controlador.</span></div>
 
-<section class="card"><h2>Projeto</h2><div class="row"><select id="proj" aria-label="Projetos salvos"></select><input id="pname" placeholder="Nome do projeto" aria-label="Nome do projeto" maxlength="30"><button id="save">Salvar</button><button id="saveas">Salvar como novo</button><button id="del">Apagar</button><button id="prev" data-map="prev">◀ Anterior</button><button id="next" data-map="next">Próximo ▶</button></div>
+<nav class="row nav" style="margin-top:12px"><a href="#inicio" id="nav-inicio">Início</a><a href="#mesa" id="nav-mesa">Mesa de timbres</a></nav>
+
+<section class="card" data-page="inicio"><h2>Projeto</h2><div class="row"><select id="proj" aria-label="Projetos salvos"></select><input id="pname" placeholder="Nome do projeto" aria-label="Nome do projeto" maxlength="30"><button id="save">Salvar</button><button id="saveas">Salvar como novo</button><button id="del">Apagar</button><button id="prev" data-map="prev">◀ Anterior</button><button id="next" data-map="next">Próximo ▶</button></div>
 <div class="row" style="margin-top:8px"><select id="style" aria-label="Estilo para gerar"></select><button id="gen">Gerar projeto</button><button id="export">Exportar arquivo</button><label>Importar <input type="file" id="import" accept=".json"></label></div></section>
 
-<section class="card"><h2>Pads rápidos</h2><div class="pads" id="grid"></div><div class="row"><button id="maj">Maiores</button><button id="min">Menores</button><select id="ptype" aria-label="Tipo de pad"></select><button id="stop" data-map="padstop">Parar pad</button></div><div class="h" style="margin-top:8px"><span>Volume</span><input type="range" id="padvol" data-map="padvol" aria-label="Volume do pad"><output></output></div></section>
+<section class="card" data-page="inicio"><h2>Pads rápidos</h2><div class="pads" id="grid"></div><div class="row"><button id="maj">Maiores</button><button id="min">Menores</button><select id="ptype" aria-label="Tipo de pad"></select><button id="stop" data-map="padstop">Parar pad</button></div><div class="h" style="margin-top:8px"><span>Volume</span><input type="range" id="padvol" data-map="padvol" aria-label="Volume do pad"><output></output></div></section>
 
-<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Mesa de timbres</h2><button id="add">+ Camada</button></div><div id="mixer" style="margin-top:10px"></div></section>
+<section class="card" data-page="mesa"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Mesa de timbres</h2><button id="add">+ Camada</button></div><div id="mixer" style="margin-top:10px"></div></section>
 
-<section class="card"><h2>Geral</h2><div class="fx" id="fx"></div></section>
+<section class="card" data-page="mesa"><h2>Geral</h2><div class="fx" id="fx"></div></section>
 
 <section class="card"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div class="keys" id="keys"></div></section>
 
-<section class="card"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
+<section class="card" data-page="inicio"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
 <p><label><input type="checkbox" id="latch"> Meus botões já alternam sozinhos entre ligado e desligado</label></p>
 <div class="row"><button id="unmap">Limpar mapa</button><button id="mapexp">Exportar mapa</button><label>Importar mapa <input type="file" id="mapimp" accept=".json"></label></div><div id="maps" class="mut" style="margin-top:8px"></div>
 <p>Para mapear: toque em <b>Mapear</b>, toque no controle da tela (contornado em amarelo) e mexa no fader, knob ou botão do seu teclado. Program Change sem mapa abre o projeto de mesmo número. Em arranjadores, escolha o canal da sua mão direita para o acompanhamento não disparar os timbres.</p></section>
@@ -123,6 +127,14 @@ for(const[id,m]of[['maj',false],['min',true]])$(id).onclick=()=>{P.minor=m;work(
 const binds={};
 function slider(input,min,max,get,set){input.type='range';input.min=min;input.max=max;input.value=get();const out=input.parentNode.querySelector('output'),show=()=>out&&(out.textContent=get());
   input.oninput=()=>{set(+input.value);show();apply();work()};show();binds[input.dataset.map]={min,max,set:v=>{input.value=v;input.oninput()}}}
+/* knob giratório: arraste para cima ou para baixo, use as setas ou toque duas vezes para zerar */
+function knob(map,label,get,set){const w=el('div',undefined,'k'),k=el('i'),o=el('output');w.append(k,o,el('span',label));
+  k.dataset.map=map;k.tabIndex=0;k.role='slider';k.setAttribute('aria-label',label);k.setAttribute('aria-valuemin',-12);k.setAttribute('aria-valuemax',12);
+  const show=()=>{const v=get();o.textContent=(v>0?'+':'')+v;k.style.setProperty('--a',(v+12)/24*270+'deg');k.setAttribute('aria-valuenow',v)};
+  const put=v=>{set(Math.max(-12,Math.min(12,Math.round(v))));show();apply();work()};
+  k.onpointerdown=e=>{k.setPointerCapture(e.pointerId);const y=e.clientY,v=get();k.onpointermove=m=>put(v+(y-m.clientY)/5);k.onpointerup=k.onpointercancel=()=>k.onpointermove=null};
+  k.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();put(get()+d)}};
+  k.ondblclick=()=>put(0);show();binds[map]={min:-12,max:12,set:put};return w}
 function fader(map,label){const w=el('div',undefined,'f'),i=el('input');i.dataset.map=map;i.setAttribute('aria-label',label);w.append(el('output'),i,el('span',label));return[w,i]}
 function hbar(map,label){const w=el('div',undefined,'h'),i=el('input');i.dataset.map=map;i.setAttribute('aria-label',label);w.append(el('span',label),i,el('output'));return[w,i]}
 function select(opts,value,label,onchange){const s=el('select');for(const[v,t]of opts){const o=el('option',t);o.value=v;s.append(o)}s.value=value;s.setAttribute('aria-label',label);s.onchange=()=>onchange(s.value);return s}
@@ -137,7 +149,7 @@ function drawMixer(){const m=$('mixer');m.textContent='';for(const k in binds)if
     const f=el('div',undefined,'faders'),[vw,v]=fader('L'+i+'.vol','Volume'),[iw,it]=fader('L'+i+'.int','Intensid.');f.append(vw,iw);
     s.append(head,inst,f);m.append(s);
     slider(v,0,100,()=>l.vol,x=>l.vol=x);slider(it,0,100,()=>l.int,x=>l.int=x);
-    for(const[k,t]of[['low','Grave'],['mid','Médio'],['high','Agudo']]){const[w,r]=hbar('L'+i+'.'+k,t);s.append(w);slider(r,-12,12,()=>l[k],x=>l[k]=x)}
+    const eq=el('div',undefined,'knobs');for(const[k,t]of[['low','Grave'],['mid','Médio'],['high','Agudo']])eq.append(knob('L'+i+'.'+k,t,()=>l[k],x=>l[k]=x));s.append(eq);
     s.append(select([[-2,'2 oitavas abaixo'],[-1,'1 oitava abaixo'],[0,'Oitava normal'],[1,'1 oitava acima'],[2,'2 oitavas acima']],l.oct,'Oitava da camada',v=>{l.oct=+v;work()}),
       select([['all','Teclado todo'],['left','Mão esquerda'],['right','Mão direita']],l.zone,'Região do teclado',v=>{l.zone=v;work()}))});
   $('add').disabled=P.layers.length>=6}
@@ -241,5 +253,8 @@ addEventListener('keyup',e=>{if(pressed[e.code]){noteOff(pressed[e.code]);delete
 let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('install').hidden=false});$('install').onclick=()=>{ev.prompt();$('install').hidden=true};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
+function route(){const page=location.hash==='#mesa'?'mesa':'inicio';document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
+  for(const n of['inicio','mesa']){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
+addEventListener('hashchange',route);route();
 drawKeys();drawProjects();drawMaps();show();
 </script></body></html>
