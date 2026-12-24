@@ -50,6 +50,9 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 <section class="card" data-page="inicio"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
 <p><label><input type="checkbox" id="latch"> Meus botões já alternam sozinhos entre ligado e desligado</label></p>
 <div class="row"><button id="unmap">Limpar mapa</button><button id="mapexp">Exportar mapa</button><label>Importar mapa <input type="file" id="mapimp" accept=".json"></label></div><div id="maps" class="mut" style="margin-top:8px"></div>
+<div class="row" style="margin-bottom:8px"><label>Saída MIDI <select id="outdev"><option value="">Nenhuma</option></select></label><label>Canal de saída <select id="outch"></select></label><label><input type="checkbox" id="ckout"> Enviar Clock</label><label>BPM <input id="bpm" type="number" min="40" max="240" style="width:80px"></label><label><input type="checkbox" id="dsync"> Delay no tempo do BPM</label><span id="ckin" class="mut"></span></div>
+<div class="row" style="margin-bottom:8px"><span class="mut">Ignorar na entrada:</span><label><input type="checkbox" data-f="176"> CC</label><label><input type="checkbox" data-f="192"> Program Change</label><label><input type="checkbox" data-f="224"> Pitch bend</label><label><input type="checkbox" data-f="208"> Aftertouch</label></div>
+<div class="row" style="margin-bottom:8px"><label>Trocar CC <input id="rfrom" type="number" min="0" max="127" style="width:75px"></label><label>por <input id="rto" type="number" min="0" max="127" style="width:75px"></label><button id="radd">Adicionar</button><span id="rlist" class="row"></span></div>
 <details id="monbox"><summary>Monitor MIDI</summary><pre id="mon" class="mut">Aguardando mensagens…</pre></details>
 <p>Para mapear: toque em <b>Mapear</b>, toque no controle da tela (contornado em amarelo) e mexa no fader, knob ou botão do seu teclado. Program Change sem mapa abre o projeto de mesmo número. Em arranjadores, escolha o canal da sua mão direita para o acompanhamento não disparar os timbres.</p></section>
 <p>Sons gravados: <a href="https://github.com/nbrosowsky/tonejs-instruments" style="color:var(--ac)">tonejs-instruments</a> e Salamander Grand Piano (Alexander Holm), licença <a href="https://creativecommons.org/licenses/by/3.0/" style="color:var(--ac)">CC BY 3.0</a>, cortados e recomprimidos.</p>
@@ -108,7 +111,7 @@ let P=clean(load('work',null));
 const work=()=>keep('work',P),stat=t=>$('st').textContent=t;
 
 /* ---------- áudio ---------- */
-let rx,mod,fbk,wheel=0,touchP=0,ac,master,expr,filt,rev,dly,padBus,bend=0,sustain=false,oct=4,trans=0;
+let delayNode,rx,mod,fbk,wheel=0,touchP=0,ac,master,expr,filt,rev,dly,padBus,bend=0,sustain=false,oct=4,trans=0;
 const chains=[];
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
@@ -117,7 +120,7 @@ function audio(){
   master=g();master.connect(comp);expr=g();expr.connect(master);filt=ac.createBiquadFilter();filt.connect(expr);padBus=g();padBus.connect(master);
   const imp=ac.createBuffer(2,ac.sampleRate*3,ac.sampleRate);for(let c=0;c<2;c++){const d=imp.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
   const cv=ac.createConvolver();cv.buffer=imp;rev=g();rx=g();filt.connect(rx).connect(rev);padBus.connect(rev);rev.connect(cv).connect(master);
-  const d=ac.createDelay(),fb=g();d.delayTime.value=.38;fb.gain.value=.35;fbk=fb;const l=ac.createOscillator();l.frequency.value=5.5;mod=g();mod.gain.value=0;l.connect(mod);l.start();dly=g();filt.connect(dly);dly.connect(d);d.connect(fb).connect(d);d.connect(expr);apply();
+  const d=ac.createDelay(),fb=g();d.delayTime.value=.38;fb.gain.value=.35;fbk=fb;const l=ac.createOscillator();l.frequency.value=5.5;mod=g();mod.gain.value=0;l.connect(mod);l.start();dly=g();delayNode=d;if(cfg.dsync)d.delayTime.value=Math.min(1,30/cfg.bpm);filt.connect(dly);dly.connect(d);d.connect(fb).connect(d);d.connect(expr);apply();
 }
 function chain(i){if(chains[i])return chains[i];const f=(type,freq)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=freq;return b};
   const low=f('lowshelf',220),mid=f('peaking',1100),high=f('highshelf',4200),tone=f('lowpass',8000),vol=ac.createGain();mid.Q.value=.8;tone.Q.value=.5;
@@ -174,7 +177,7 @@ function noteOff(n){held.delete(n);paint(n,false);if(!sustain)drop(n,()=>true,re
 function setSustain(on){sustain=on;if(!on)for(const n of[...live.keys()])if(!held.has(n))noteOff(n)}
 function expression(x){audio();expr.gain.value=rx.gain.value=x}
 function modulation(){audio();mod.gain.setTargetAtTime(Math.max(wheel,touchP)/127*40,ac.currentTime,.03)}
-function panic(){sustain=false;bend=0;wheel=touchP=0;if(ac){expression(1);modulation();const t=ac.currentTime;fbk.gain.setValueAtTime(0,t);fbk.gain.setValueAtTime(.35,t+1)}for(const n of[...live.keys()])drop(n,()=>true,.08);held.clear();document.querySelectorAll('.keys .on').forEach(k=>k.classList.remove('on'));stopPad();padKey=null;drawPads()}
+function panic(){outOff();sustain=false;bend=0;wheel=touchP=0;if(ac){expression(1);modulation();const t=ac.currentTime;fbk.gain.setValueAtTime(0,t);fbk.gain.setValueAtTime(.35,t+1)}for(const n of[...live.keys()])drop(n,()=>true,.08);held.clear();document.querySelectorAll('.keys .on').forEach(k=>k.classList.remove('on'));stopPad();padKey=null;drawPads()}
 
 /* ---------- pads ---------- */
 const N=['Dó','Dó♯','Ré','Mi♭','Mi','Fá','Fá♯','Sol','Lá♭','Lá','Si♭','Si'];let pad=null,padKey=null;
@@ -321,13 +324,14 @@ function run(t,value,press){
   const b=binds[t];if(b)b.set(Math.round(b.min+value/127*(b.max-b.min)))}
 const monLog=[];
 function monitor(s,a,b){if(!$('monbox').open)return;const t={128:'Nota solta',144:'Nota',160:'Aftertouch poli',176:'CC',192:'Program',208:'Aftertouch',224:'Pitch bend'}[s&240];monLog.unshift(t+' · canal '+((s&15)+1)+' · '+a+' '+b);monLog.length=Math.min(monLog.length,12);$('mon').textContent=monLog.join('\n')}
-function onMidi({data}){const[s,a,b=0]=data;if(s>=0xF0)return;monitor(s,a,b);const type=s&0xF0,ch=s&15,isOn=type===0x90&&b>0,isOff=type===0x80||(type===0x90&&!b);
+function onMidi({data}){let[s,a,b=0]=data;if(s===0xF8)return clockIn(performance.now());if(s>=0xF0)return;monitor(s,a,b);const kind=(s&240)===0xA0?208:s&240;if(cfg.ignore.includes(kind))return;if((s&240)===0xB0&&cfg.remap[a]!==undefined)a=cfg.remap[a];const type=s&0xF0,ch=s&15,isOn=type===0x90&&b>0,isOff=type===0x80||(type===0x90&&!b);
   const key=type===0xB0?`cc:${ch}:${a}`:type===0x90||type===0x80?`note:${ch}:${a}`:type===0xC0?`pc:${ch}:${a}`:null;
   if(learning){if(target&&key&&(type===0xB0||type===0xC0||isOn)){if(!BUTTON.test(target)&&type!==0xB0)return stat('Para faders, use um fader ou knob (controle CC).');assign(key)}return}
   if(key&&map[key]){let press=null;
     if(type===0xB0){const down=b>63;if(down!==last[key])press=down;last[key]=down}else if(type===0xC0)press=true;else if(isOn)press=true;else if(isOff&&cfg.latch)return;
     return run(map[key],type===0xB0?b:127,press)}
   if(cfg.chan&&ch!==cfg.chan-1)return;
+  send([type|((cfg.outch||1)-1),...(type===0xC0||type===0xD0?[a]:[a,b])]);
   if(isOn)noteOn(a,b);else if(isOff)noteOff(a);
   else if(type===0xB0){if(a===64)setSustain(b>63);else if(a===11)expression(b/127);else if(a===1){wheel=b;modulation()}else if(a===121){wheel=touchP=bend=0;setSustain(false);expression(1);modulation()}else if(a===120||a===123)for(const n of[...live.keys()])noteOff(n)}
   else if(type===0xC0)openProject(a);
@@ -338,7 +342,7 @@ function bindInputs(){const list=[...access.inputs.values()],d=$('dev');d.textCo
   const used=list.filter(i=>!d.value||i.id===d.value);list.forEach(i=>i.onmidimessage=used.includes(i)?onMidi:null);
   stat(used.length?'Conectado: '+used.map(i=>i.name).join(', '):'Nenhum controlador encontrado. Confira o cabo.')}
 $('midi').onclick=async()=>{audio();loadAll();if(!navigator.requestMIDIAccess)return stat('Este navegador não tem Web MIDI. Use Chrome ou Edge.');
-  try{access=await navigator.requestMIDIAccess();access.onstatechange=e=>{if(e.port.type!=='input')return;if(e.port.state==='disconnected'){panic()}bindInputs()};bindInputs()}catch{stat('Acesso MIDI negado.')}};
+  try{access=await navigator.requestMIDIAccess();access.onstatechange=e=>{if(e.port.type!=='input'){bindOutputs();return}if(e.port.state==='disconnected'){panic()}bindInputs()};bindInputs();bindOutputs()}catch{stat('Acesso MIDI negado.')}};
 const fill=(id,list,value,fn)=>{const s=$(id);for(const[v,t]of list){const o=el('option',t);o.value=v;s.append(o)}s.value=value;s.onchange=()=>fn(+s.value)};
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),noteName=n=>N[n%12]+(Math.floor(n/12)-1);
 cfg.chan=num(cfg.chan,0,0,16);trans=num(cfg.trans,0,-12,12);
@@ -352,18 +356,41 @@ $('mapexp').onclick=()=>download({map},'mapa-midi.json');
 $('mapimp').onchange=async()=>{try{const j=JSON.parse(await $('mapimp').files[0].text()).map,m={};for(const k in j)if(/^(cc|note|pc):\d+:\d+$/.test(k)&&typeof j[k]==='string'&&label(j[k]))m[k]=j[k];map=m;keep('midimap',map);drawMaps();stat('Mapa importado.')}catch{stat('Arquivo de mapa inválido.')}$('mapimp').value=''};
 $('panic').onclick=panic;
 
+/* ---------- saída, clock, filtros ---------- */
+let out=null,ckTimer=null,ckNext=0,ticks=[];
+const send=(m,t)=>{try{out?.send(m,t)}catch{}};
+const local=(n,on)=>send([(on?0x90:0x80)|((cfg.outch||1)-1),n,on?100:0]);
+function outOff(){for(let c=0;c<16;c++){send([0xB0|c,64,0]);send([0xB0|c,123,0]);send([0xE0|c,0,64])}}
+function bindOutputs(){const list=[...access.outputs.values()],d=$('outdev');d.textContent='';for(const[v,t]of[['','Nenhuma'],...list.map(o=>[o.id,o.name])]){const o=el('option',t);o.value=v;d.append(o)}out=list.find(o=>o.id===cfg.out)||null;d.value=out?out.id:'';clockOut()}
+function setDelay(bpm){if(ac&&cfg.dsync&&bpm)delayNode.delayTime.setTargetAtTime(Math.min(1,30/bpm),ac.currentTime,.05)}
+/* agenda os pulsos com antecedência para o tempo não oscilar */
+function clockOut(){clearInterval(ckTimer);ckTimer=null;if(!cfg.ckout||!out)return;ckNext=performance.now();
+  ckTimer=setInterval(()=>{const now=performance.now();if(ckNext<now-100)ckNext=now;while(ckNext<now+150){send([0xF8],ckNext);ckNext+=60000/cfg.bpm/24}},40)}
+function clockIn(t){if(ticks.length&&t-ticks[ticks.length-1]>500)ticks=[];ticks.push(t);if(ticks.length<25)return;const bpm=Math.round(60000/(t-ticks[0]));ticks=[t];$('ckin').textContent='Clock recebido: '+bpm+' BPM';setDelay(bpm)}
+cfg.bpm=num(cfg.bpm,120,40,240);cfg.outch=num(cfg.outch,1,1,16);cfg.ignore=Array.isArray(cfg.ignore)?cfg.ignore:[];cfg.remap=cfg.remap&&typeof cfg.remap==='object'?cfg.remap:{};
+const saveCfg=()=>keep('cfg',cfg);
+fill('outch',range(1,16).map(n=>[n,n]),cfg.outch,v=>{outOff();cfg.outch=v;saveCfg()});
+$('outdev').onchange=()=>{outOff();cfg.out=$('outdev').value;saveCfg();if(access)bindOutputs()};
+$('bpm').value=cfg.bpm;$('bpm').onchange=()=>{$('bpm').value=cfg.bpm=num($('bpm').value,120,40,240);saveCfg();setDelay(cfg.bpm)};
+for(const[id,k]of[['ckout','ckout'],['dsync','dsync']]){$(id).checked=!!cfg[k];$(id).onchange=()=>{cfg[k]=$(id).checked;saveCfg();clockOut();audio();if(cfg.dsync)setDelay(cfg.bpm);else delayNode.delayTime.value=.38}}
+document.querySelectorAll('[data-f]').forEach(c=>{const t=+c.dataset.f;c.checked=cfg.ignore.includes(t);c.onchange=()=>{panic();cfg.ignore=cfg.ignore.filter(x=>x!==t);if(c.checked)cfg.ignore.push(t);saveCfg()}});
+function drawRemap(){const b=$('rlist');b.textContent='';for(const k in cfg.remap){const x=el('button','CC '+k+' → '+cfg.remap[k]+' ✕');x.onclick=()=>{panic();delete cfg.remap[k];saveCfg();drawRemap()};b.append(x)}}
+$('radd').onclick=()=>{const a=num($('rfrom').value,-1,0,127),b=num($('rto').value,-1,0,127);if(a<0||b<0)return stat('Preencha os dois números de CC.');panic();cfg.remap[a]=b;saveCfg();drawRemap()};
+drawRemap();
+addEventListener('pagehide',outOff);
+
 /* ---------- teclado na tela e do computador ---------- */
 function drawKeys(){const box=$('keys');box.textContent='';let w=0;for(let i=0;i<=24;i++){const n=12*(oct+1)+i,black=[1,3,6,8,10].includes(i%12),d=el('div',undefined,black?'b':'');d.dataset.n=n;if(black)d.style.left=(w/15*100)+'%';else w++;box.append(d)}}
 const touch=new Map();
-$('keys').onpointerdown=e=>{const n=+e.target.dataset.n;if(!n)return;e.target.releasePointerCapture(e.pointerId);touch.set(e.pointerId,n);noteOn(n)};
-for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(touch.has(e.pointerId)){noteOff(touch.get(e.pointerId));touch.delete(e.pointerId)}});
+$('keys').onpointerdown=e=>{const n=+e.target.dataset.n;if(!n)return;e.target.releasePointerCapture(e.pointerId);touch.set(e.pointerId,n);noteOn(n);local(n,true)};
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(touch.has(e.pointerId)){noteOff(touch.get(e.pointerId));local(touch.get(e.pointerId),false);touch.delete(e.pointerId)}});
 $('down').onclick=()=>{oct=Math.max(1,oct-1);drawKeys()};$('up').onclick=()=>{oct=Math.min(6,oct+1);drawKeys()};
 const PC='awsedftgyhujk',PADKEYS='1234567890-=',pressed={};
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||learning||e.target.matches('select,input:not([type=range]):not([type=checkbox])'))return;
   const k=e.key.toLowerCase(),p=PADKEYS.indexOf(k);if(p>=0)return togglePad(p);
   if(k===' '&&!e.target.matches('button,input')){e.preventDefault();return playPad(null)}
-  const i=PC.indexOf(k);if(i<0)return;pressed[e.code]=12*(oct+1)+i;noteOn(pressed[e.code])});
-addEventListener('keyup',e=>{if(pressed[e.code]){noteOff(pressed[e.code]);delete pressed[e.code]}});
+  const i=PC.indexOf(k);if(i<0)return;pressed[e.code]=12*(oct+1)+i;noteOn(pressed[e.code]);local(pressed[e.code],true)});
+addEventListener('keyup',e=>{if(pressed[e.code]){noteOff(pressed[e.code]);local(pressed[e.code],false);delete pressed[e.code]}});
 let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('install').hidden=false});$('install').onclick=()=>{ev.prompt();$('install').hidden=true};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
