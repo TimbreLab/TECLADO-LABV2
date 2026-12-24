@@ -448,7 +448,7 @@ let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('ins
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
 function route(){const all=['inicio','timbres','mesa','midi','setlist','palco','config'];let page=location.hash.slice(1);if(page==='importar')page='timbres';if(!all.includes(page))page='inicio';document.body.classList.toggle('mesa',page==='mesa');document.querySelectorAll('[data-page]').forEach(x=>x.hidden=!x.dataset.page.split(' ').includes(page));
-  for(const n of all){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
+  for(const n of all){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0);setTimeout(()=>scrollTo(0,0),0)}
 addEventListener('hashchange',route);route();
 for(const c of['Todos','Favoritos',...Object.keys(CAT),'Importados'])$('cat').append(el('option',c));
 $('cat').onchange=()=>{cat=$('cat').value;drawQuick()};$('busca').oninput=()=>{busca=$('busca').value;drawQuick()};

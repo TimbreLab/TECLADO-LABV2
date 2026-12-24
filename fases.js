@@ -81,6 +81,8 @@ lock.onclick=()=>{if(!document.body.classList.contains('locked')){document.body.
 lock.ondblclick=()=>{document.body.classList.remove('locked');lock.textContent='Travar tela'};
 addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='PageDown')stepSong(1);else if(e.key==='PageUp')stepSong(-1);else return;e.preventDefault()});
 
+$('pads').before($('stage').parentNode);
+
 /* medidores */
 const vu=card('mesa','Níveis','<div id="vu"></div>'),data=new Float32Array(512);let mAn;const clip=[];
 setInterval(()=>{if(!ac||vu.hidden)return;if(!mAn){mAn=ac.createAnalyser();mAn.fftSize=512;master.connect(mAn)}
