@@ -163,7 +163,9 @@ function ensemble(m,parts,level,out){const g=ac.createGain(),os=[];g.gain.value=
   for(const[id,lo,hi,det,v]of parts){if(m<lo||m>hi)continue;const b=buffers[id]||{},ks=Object.keys(b).map(Number);if(!ks.length)continue;const k=ks.reduce((x,y)=>Math.abs(y-m)<Math.abs(x-m)?y:x),o=ac.createBufferSource(),a=ac.createGain();
     o.buffer=b[k];o.playbackRate.value=2**((m-k)/12);o.base=det;o.detune.value=det+bend;a.gain.value=v*level;o.connect(a).connect(g);o.start();os.push(o)}
   return os.length?{g,os}:null}
-function source(n,buffer,root,gain,out,loop){const g=ac.createGain(),lv=ac.createGain(),o=ac.createBufferSource();o.buffer=buffer;if(loop){o.loop=true;o.loopStart=buffer.duration*.25;o.loopEnd=buffer.duration*.9}o.playbackRate.value=2**((n-root)/12);o.detune.value=bend;o.base=0;g.gain.value=0;lv.gain.value=gain;o.connect(g).connect(lv).connect(out);o.start();return{g,os:[o]}}
+const SMP={ini:[0,0,1],fim:[1,0,1],lini:[.25,0,1],lfim:[.9,0,1],atk:[0,0,2],rel:[0,0,5],tr:[0,-24,24]};
+const smpv=(x,k)=>{const[d,a,b]=SMP[k],v=+x?.[k];return x?.[k]!==undefined&&Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+function source(n,buffer,root,gain,out,loop,x){const g=ac.createGain(),lv=ac.createGain(),o=ac.createBufferSource();o.buffer=buffer;if(loop){o.loop=true;}const dur=buffer.duration,ini=smpv(x,'ini')*dur,fim=Math.max(ini+.01,smpv(x,'fim')*dur);if(loop){const a=Math.max(ini,smpv(x,'lini')*dur),b=Math.min(fim,smpv(x,'lfim')*dur);o.loopStart=b>a?a:ini;o.loopEnd=b>a?b:fim}o.playbackRate.value=2**((n-root+smpv(x,'tr'))/12);o.detune.value=bend;o.base=0;g.gain.value=0;lv.gain.value=gain;o.connect(g).connect(lv).connect(out);loop||!x?o.start(0,ini):o.start(0,ini,fim-ini);return{g,os:[o]}}
 function release(v,t){const now=ac.currentTime;v.g.gain.cancelScheduledValues(now);v.g.gain.setTargetAtTime(0,now,t/4);[...v.os,...(v.aux||[])].forEach(o=>o.stop(now+t*2))}
 const live=new Map(),held=new Set();
 const paint=(n,on)=>document.querySelector(`[data-n="${n}"]`)?.classList.toggle('on',on);
@@ -174,12 +176,12 @@ function noteOn(n,vel=100,ch=0){audio();drop(n,()=>true,.05);if(live.size>=48){c
   P.layers.forEach((l,i)=>{if(!audible(l)||n<l.lo||n>l.hi||vel<l.vlo||vel>l.vhi||(ch&&l.ch&&l.ch!==ch)||(l.zone==='left'&&n>=P.split)||(l.zone==='right'&&n<P.split))return;
     if(!I[l.inst])return;const m=n+trans+l.tr+l.oct*12,out=chain(i).in,[name,w,a,dec,sus,smp]=I[l.inst],syn=SYN[name],ens=ENS[name],trim=TRIM[name]||1;
     let v,at=a,level=sus,decay=dec,sampled=true;
-    if(smp?.slot!==undefined){const x=slots[smp.slot];if(!x?.buffer)return;v=source(m,x.buffer,x.root,x.vol/80,out,x.loop);at=.005}
+    if(smp?.slot!==undefined){const x=slots[smp.slot];if(!x?.buffer)return;v=source(m,x.buffer,x.root,x.vol/80,out,x.loop,x);at=Math.max(.005,smpv(x,'atk'))}
     else if(smp){loadInst(l.inst);const b=buffers[smp.id]||{},ks=Object.keys(b).map(Number);if(!ks.length)return;const k=ks.reduce((x,y)=>Math.abs(y-m)<Math.abs(x-m)?y:x);v=source(m,b[k],k,smp.g*trim,out)}
     else if(ens){loadInst(l.inst);v=ensemble(m,ens.parts,trim,out);if(!v)return;at=ens.a}
     else{sampled=false;const p=syn||{o:w};v=voice(m,p,out,.5*trim);at=p.a??a;level=p.s??sus;decay=p.d??dec}
     const t=ac.currentTime,pk=(vel/127)**1.4,rise=at+P.fx.atk/100*1.5*(sampled?.3:1)+l.a/100*2,sl=l.s/100,dc=l.d?.05+l.d/100*5:decay;v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(pk,t+rise);
-    const alvo=(sampled?1:level)*sl;if(!sampled||sl<1)v.g.gain.setTargetAtTime(pk*alvo,t+rise,(sampled&&!l.d?.6:dc)/3);v.rel=l.r?.05+l.r/100*4:null;v.layer=i;v.os.forEach(o=>{mod.connect(o.detune);o.onended=()=>{try{mod.disconnect(o.detune)}catch{}}});list.push(v)});
+    const alvo=(sampled?1:level)*sl;if(!sampled||sl<1)v.g.gain.setTargetAtTime(pk*alvo,t+rise,(sampled&&!l.d?.6:dc)/3);v.rel=l.r?.05+l.r/100*4:(smp?.slot!==undefined&&smpv(slots[smp.slot],'rel'))||null;v.layer=i;v.os.forEach(o=>{mod.connect(o.detune);o.onended=()=>{try{mod.disconnect(o.detune)}catch{}}});list.push(v)});
   if(list.length)live.set(n,list)}
 function noteOff(n){held.delete(n);paint(n,false);if(!sustain)drop(n,()=>true)}
 function setSustain(on){sustain=on;if(!on)for(const n of[...live.keys()])if(!held.has(n))noteOff(n)}
@@ -282,8 +284,18 @@ async function importSlot(k,file){if(!file)return;audio();
   try{const blob=file.slice(0,file.size,file.type),buffer=await ac.decodeAudioData(await blob.arrayBuffer());hush(k);
     const old=slots[k];slots[k]={name:old?.name||file.name.replace(/\.[^.]+$/,'').slice(0,30),root:old?.root??60,vol:old?.vol??SLOTVOL,loop:old?.loop??false,blob,buffer};
     slotName(k);if(await persist(k))stat(slots[k].name+' guardado no slot '+(k+1)+'.');drawSlots();drawMixer()}catch{stat('Não foi possível abrir este áudio.')}}
-function testSlot(k){audio();const x=slots[k];if(!x?.buffer)return;const v=source(x.root,x.buffer,x.root,x.vol/80,master),t=ac.currentTime;v.g.gain.setValueAtTime(1,t);v.g.gain.setTargetAtTime(0,t+2,.2);v.os[0].stop(t+3)}
+function testSlot(k){audio();const x=slots[k];if(!x?.buffer)return;const v=source(x.root,x.buffer,x.root,x.vol/80,master,x.loop,x),t=ac.currentTime;v.g.gain.setValueAtTime(1,t);v.g.gain.setTargetAtTime(0,t+2,.2);v.os[0].stop(t+3)}
 function useSlot(k){if(!slots[k])return;setInst(sel,BASE_N+k);stat(slots[k].name+' colocado na camada '+(sel+1)+'.')}
+function wave(cv,x){const c=cv.getContext('2d'),W=cv.width,H=cv.height,d=x.buffer.getChannelData(0),p=Math.max(1,Math.floor(d.length/W));c.clearRect(0,0,W,H);c.fillStyle='#22e4ff';
+  for(let i=0;i<W;i++){let m=0;for(let j=i*p,e=Math.min(d.length,j+p);j<e;j++){const a=Math.abs(d[j]);if(a>m)m=a}c.fillRect(i,(1-m)*H/2,1,Math.max(1,m*H))}
+  const ini=smpv(x,'ini'),fim=smpv(x,'fim');c.fillStyle='#07090dcc';c.fillRect(0,0,ini*W,H);c.fillRect(fim*W,0,W,H);
+  if(x.loop){c.fillStyle='#ffd23f';for(const k of['lini','lfim'])c.fillRect(smpv(x,k)*W-1,0,2,H)}}
+function editor(x,k){const d=el('details'),cv=el('canvas'),key='s'+k;d.open=openDet.has(key);d.ontoggle=()=>d.open?openDet.add(key):openDet.delete(key);cv.width=420;cv.height=80;cv.style.cssText='width:100%;background:#07090d;border-radius:8px';cv.setAttribute('aria-label','Forma de onda');d.append(el('summary','Editar amostra'),cv);
+  for(const[f,t,esc,un]of[['ini','Início',.001,'s'],['fim','Fim',.001,'s'],['lini','Início do loop',.001,'s'],['lfim','Fim do loop',.001,'s'],['atk','Ataque',.01,' s'],['rel','Release (0 = padrão)',.05,' s'],['tr','Transpor',1,' semitons']]){
+    const[,a,b]=SMP[f],w=el('label'),txt=el('span'),i=el('input');i.type='range';i.min=a;i.max=b;i.step=esc;i.value=smpv(x,f);i.style.width='100%';i.setAttribute('aria-label',t);
+    const show=()=>{const v=smpv(x,f);txt.textContent=t+': '+(un==='s'?(v*x.buffer.duration).toFixed(2)+' s':+v.toFixed(2)+un)};
+    i.oninput=()=>{x[f]=+i.value;show();wave(cv,x)};i.onchange=()=>{hush(k);persist(k)};show();w.append(txt,i);d.append(w)}
+  wave(cv,x);return d}
 function drawSlots(){const box=$('slots');box.textContent='';
   slots.forEach((x,k)=>{const c=el('div',undefined,'slot');c.append(el('b','Slot '+(k+1)));
     const file=el('input');file.type='file';file.accept='audio/*';file.setAttribute('aria-label','Importar áudio no slot '+(k+1));file.onchange=()=>importSlot(k,file.files[0]);
@@ -292,11 +304,11 @@ function drawSlots(){const box=$('slots');box.textContent='';
     name.onchange=()=>{x.name=name.value.trim()||'Slot '+(k+1);name.value=x.name;slotName(k);persist(k);drawMixer()};
     const root=select(range(24,96).map(n=>[n,'Nota original: '+noteName(n)]),x.root,'Nota original do áudio',v=>{hush(k);x.root=+v;persist(k)});
     const vw=el('label','Volume '),vol=el('input');vol.type='range';vol.min=0;vol.max=150;vol.value=x.vol;vol.oninput=()=>x.vol=+vol.value;vol.onchange=()=>persist(k);vw.append(vol);
-    const lw=el('label'),loop=el('input');loop.type='checkbox';loop.checked=x.loop;loop.onchange=()=>{hush(k);x.loop=loop.checked;persist(k)};lw.append(loop,' Repetir enquanto segurar');
+    const lw=el('label'),loop=el('input');loop.type='checkbox';loop.checked=x.loop;loop.onchange=()=>{hush(k);x.loop=loop.checked;persist(k);drawSlots()};lw.append(loop,' Repetir enquanto segurar');
     const row=el('div',undefined,'row'),play=el('button','Ouvir'),use=el('button','Usar na camada'),del=el('button','Remover');
     play.onclick=()=>testSlot(k);use.onclick=()=>useSlot(k);
     del.onclick=()=>{if(!confirm('Remover "'+x.name+'" do slot '+(k+1)+'?'))return;hush(k);slots[k]=null;slotName(k);persist(k);drawSlots();drawMixer()};
-    const sw=el('label','Trocar áudio ');sw.append(file);row.append(play,use,del);c.append(name,root,vw,lw,row,sw);box.append(c)})}
+    const sw=el('label','Trocar áudio ');sw.append(file);row.append(play,use,del);c.append(name,root,vw,lw,editor(x,k),row,sw);box.append(c)})}
 async function loadSlots(){try{const keys=await tx('readonly',o=>o.getAllKeys()),vals=await tx('readonly',o=>o.getAll());
   const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,dec=new C(1,1,44100);
   for(let j=0;j<keys.length;j++){const k=keys[j];if(!(k>=0&&k<NSLOT))continue;try{slots[k]={...vals[j],buffer:await dec.decodeAudioData(await vals[j].blob.arrayBuffer())};slotName(k)}catch{stat('Um timbre importado não pôde ser aberto.')}}}catch{}
@@ -337,7 +349,7 @@ $('import').onchange=async()=>{try{const j=JSON.parse(await $('import').files[0]
   let falhas=0;for(const x of Array.isArray(j.slots)?j.slots:[]){const k=x?.k;if(!Number.isInteger(k)||k<0||k>=NSLOT||!String(x.data).startsWith('data:'))continue;
     if(slots[k]&&!confirm('Substituir o áudio do slot '+(k+1)+' ("'+slots[k].name+'")?'))continue;
     try{audio();const blob=await(await fetch(x.data)).blob(),buffer=await ac.decodeAudioData(await blob.arrayBuffer());
-      slots[k]={name:String(x.name||'Slot '+(k+1)).slice(0,30),root:num(x.root,60,24,96),vol:num(x.vol,SLOTVOL,0,150),loop:!!x.loop,blob,buffer};slotName(k);if(!await persist(k))falhas++}catch{falhas++}}
+      slots[k]={name:String(x.name||'Slot '+(k+1)).slice(0,30),root:num(x.root,60,24,96),vol:num(x.vol,SLOTVOL,0,150),loop:!!x.loop,...Object.fromEntries(Object.keys(SMP).map(f=>[f,smpv(x,f)])),blob,buffer};slotName(k);if(!await persist(k))falhas++}catch{falhas++}}
   projects.push(...l.map(p=>({...p,name:p.name||'Importado'})));keep('projects',projects);drawProjects();drawSlots();drawMixer();
   if(j.map&&confirm('Restaurar também o mapeamento MIDI do arquivo?')){map={};for(const k in j.map)if(/^(cc|note|pc):\d+:\d+$/.test(k)&&typeof j.map[k]==='string'&&label(j.map[k]))map[k]=j.map[k];keep('midimap',map);drawMaps()}
   stat(l.length+' projeto(s) importado(s).'+(falhas?' '+falhas+' áudio(s) falharam.':''))}catch{stat('Arquivo de projetos inválido.')}$('import').value=''};
