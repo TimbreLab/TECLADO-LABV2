@@ -20,6 +20,7 @@ body.learning [data-map]{outline:2px dashed #ffd23f;outline-offset:2px;cursor:cr
 .nav a{font:inherit;text-decoration:none;color:var(--txt);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 18px}.nav a.on{background:var(--ac);border-color:var(--ac);color:#001318}
 .knobs{display:flex;justify-content:space-between;gap:4px}.k{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mut)}.k i{width:46px;height:46px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:conic-gradient(from 225deg,var(--ac) var(--a),var(--line) 0 270deg,#0000 0)}.k i::before{content:'';position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2b3646,#07090d 70%)}.k i::after{content:'';position:absolute;left:calc(50% - 1.5px);top:7px;width:3px;height:11px;border-radius:2px;background:var(--txt);transform-origin:50% 16px;rotate:calc(var(--a) - 135deg)}.k output{color:var(--txt)}
 #slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.slot{background:#0c111a;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}.slot input:not([type=checkbox]),.slot select{width:100%}.slot input[type=range]{accent-color:var(--ac)}
+body.locked .nav,body.locked #learn,body.locked #midi,body.locked #pads{display:none!important}
 /* na página da mesa, os pads ficam numa coluna lateral */
 body.mesa main{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px;align-content:start;overflow-x:clip}body.mesa main>*{grid-column:1/-1;min-width:0}
 body.mesa main>[data-page=mesa],body.mesa main>#kb{grid-column:2}
@@ -30,12 +31,12 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 <h1><img src="icon-192.png" alt="">Teclado Lab</h1>
 <div class="row" style="margin-top:10px"><button id="midi">Conectar MIDI</button><button id="learn">Mapear</button><button id="panic" data-map="panic">Silenciar tudo</button><button id="install" hidden>Instalar app</button><span id="st" class="mut" role="status">Toque nas teclas ou conecte um controlador.</span></div>
 
-<nav class="row nav" style="margin-top:12px"><a href="#inicio" id="nav-inicio">Início</a><a href="#mesa" id="nav-mesa">Mesa de timbres</a><a href="#importar" id="nav-importar">Importar timbres</a></nav>
+<nav class="row nav" style="margin-top:12px"><a href="#inicio" id="nav-inicio">Início</a><a href="#timbres" id="nav-timbres">Timbres</a><a href="#mesa" id="nav-mesa">Studio</a><a href="#midi" id="nav-midi">MIDI</a><a href="#setlist" id="nav-setlist">Setlist</a><a href="#palco" id="nav-palco">Palco</a><a href="#config" id="nav-config">Configurações</a></nav>
 
 <section class="card" data-page="inicio"><h2>Projeto</h2><div class="row"><select id="proj" aria-label="Projetos salvos"></select><input id="pname" placeholder="Nome do projeto" aria-label="Nome do projeto" maxlength="30"><button id="save">Salvar</button><button id="saveas">Salvar como novo</button><button id="del">Apagar</button><button id="prev" data-map="prev">◀ Anterior</button><button id="next" data-map="next">Próximo ▶</button></div>
 <div class="row" style="margin-top:8px"><select id="style" aria-label="Estilo para gerar"></select><button id="gen">Gerar projeto</button><button id="export">Exportar arquivo</button><label>Importar <input type="file" id="import" accept=".json"></label></div></section>
 
-<section class="card" data-page="inicio"><h2>Timbres</h2><div class="row" id="quicklayers"></div><div class="row" style="margin-top:10px"><input id="busca" type="search" placeholder="Buscar timbre" aria-label="Buscar timbre"><select id="cat" aria-label="Categoria"></select><button id="fav"></button></div><div class="row" id="timbres" style="margin-top:10px"></div><p>Escolha a camada e toque num timbre. Para juntar timbres, adicione outra camada.</p></section>
+<section class="card" data-page="inicio timbres"><h2>Timbres</h2><div class="row" id="quicklayers"></div><div class="row" style="margin-top:10px"><input id="busca" type="search" placeholder="Buscar timbre" aria-label="Buscar timbre"><select id="cat" aria-label="Categoria"></select><button id="fav"></button></div><div class="row" id="timbres" style="margin-top:10px"></div><p>Escolha a camada e toque num timbre. Para juntar timbres, adicione outra camada.</p></section>
 
 <section class="card" id="pads"><h2>Pads rápidos</h2><div class="pads" id="grid"></div><div class="row"><button id="maj">Maiores</button><button id="min">Menores</button><select id="ptype" aria-label="Tipo de pad"></select><button id="stop" data-map="padstop">Parar pad</button></div><div class="h" style="margin-top:8px"><span>Volume</span><input type="range" id="padvol" data-map="padvol" aria-label="Volume do pad"><output></output></div></section>
 
@@ -43,11 +44,11 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 
 <section class="card" data-page="mesa"><h2>Geral</h2><div class="fx" id="fx"></div></section>
 
-<section class="card" data-page="importar" hidden><h2>Importar timbres</h2><p>Escolha um áudio (de preferência uma única nota) em um slot, dê um nome e informe a nota gravada. O timbre aparece na lista de timbres e fica salvo neste navegador.</p><div id="slots"></div></section>
+<section class="card" data-page="timbres" hidden><h2>Importar timbres</h2><p>Escolha um áudio (de preferência uma única nota) em um slot, dê um nome e informe a nota gravada. O timbre aparece na lista de timbres e fica salvo neste navegador.</p><div id="slots"></div></section>
 
 <section class="card" id="kb"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div id="ranges" aria-label="Faixa de cada camada"></div><div class="keys" id="keys"></div></section>
 
-<section class="card" data-page="inicio"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
+<section class="card" data-page="midi"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
 <p><label><input type="checkbox" id="latch"> Meus botões já alternam sozinhos entre ligado e desligado</label></p>
 <div class="row"><button id="unmap">Limpar mapa</button><button id="mapexp">Exportar mapa</button><label>Importar mapa <input type="file" id="mapimp" accept=".json"></label></div><div id="maps" class="mut" style="margin-top:8px"></div>
 <div class="row" style="margin-bottom:8px"><label>Saída MIDI <select id="outdev"><option value="">Nenhuma</option></select></label><label>Canal de saída <select id="outch"></select></label><label><input type="checkbox" id="ckout"> Enviar Clock</label><label>BPM <input id="bpm" type="number" min="40" max="240" style="width:80px"></label><label><input type="checkbox" id="dsync"> Delay no tempo do BPM</label><span id="ckin" class="mut"></span></div>
@@ -63,6 +64,7 @@ const I=[['Piano elétrico',[['sine',1,1,0],['sine',2,.3,3],['triangle',4,.08,0]
 /* os slots importados entram no fim da lista de timbres */
 const NSLOT=12,BASE_N=I.length,slots=Array(NSLOT).fill(null),SLOTVOL=80;
 for(let k=0;k<NSLOT;k++)I.push(['Slot '+(k+1),null,.005,1,1,{slot:k}]);
+I.push(['Órgão drawbar',null,.005,.1,1,{organ:1}]);
 /* pads: [nome, som, tempo de entrada] */
 const PADS=[["Quente",{"o":[["sawtooth",1,0.16,-9],["sawtooth",1,0.16,9],["triangle",1,0.3,0],["sine",0.5,0.25,0]],"cut":850,"sweep":[0.08,0.2],"wide":0.5},1.2],["Cordas",{"o":[["sawtooth",1,0.17,-14],["sawtooth",1,0.17,13],["sawtooth",1,0.17,2],["sawtooth",2,0.06,-5]],"cut":3200,"vib":[5.3,8,0.4],"wide":0.7},0.9],["Brilhante",{"o":[["sawtooth",1,0.12,-8],["sawtooth",1,0.12,8],["sawtooth",2,0.09,11],["square",4,0.025,-4]],"cut":8500,"q":1,"sweep":[0.12,0.2],"wide":0.8},0.7],["Atmosfera",{"o":[["sine",1,0.35,-6],["triangle",1,0.2,7],["sine",1.5,0.12,4],["sine",3,0.07,-9]],"cut":2400,"sweep":[0.05,0.55],"vib":[0.25,9,0],"noise":[0.035,0,1400],"wide":0.9},2.2],["Órgão suave",{"o":[["sine",0.5,0.3,0],["sine",1,0.42,0],["sine",2,0.2,1],["sine",3,0.1,-1],["sine",4,0.06,0]],"trem":[5.6,0.09],"vib":[5.6,5,0],"wide":0.3},0.35],["Analógico",{"o":[["sawtooth",1,0.2,-16],["sawtooth",1,0.2,16],["square",0.5,0.12,4],["sawtooth",1,0.1,0]],"cut":1300,"q":5,"sweep":[0.18,0.55],"wide":0.5},0.6],["Coral",{"o":[["sawtooth",1,0.3,-12],["sawtooth",1,0.3,12],["sawtooth",1,0.3,0]],"formants":[[650,6,3],[1080,8,2],[2650,10,1]],"vib":[5.1,16,0.2],"noise":[0.02,0,1200],"wide":0.7},0.9],["Shimmer",{"o":[["sine",1,0.28,-4],["sine",2,0.2,7],["sine",4,0.14,-9],["triangle",8,0.04,11],["sine",6,0.05,5]],"cut":11000,"trem":[3.7,0.22],"vib":[4.3,7,0],"wide":1},1.4],["Escuro",{"o":[["sawtooth",0.5,0.2,-9],["sawtooth",0.5,0.2,9],["square",1,0.07,3],["sine",0.5,0.4,0]],"cut":420,"q":2,"sweep":[0.06,0.35],"wide":0.4},1.6],["Vidro",{"o":[["sine",1,0.4,0],["sine",2.01,0.18,3],["sine",5.02,0.09,-2],["sine",7.99,0.04,4]],"fm":[3.5,0.5,1,0.25],"trem":[2.4,0.18],"wide":0.8},0.5],["Sintetizador 80",{"o":[["square",1,0.12,-13],["sawtooth",1,0.2,13],["sawtooth",2,0.08,-6],["square",0.5,0.09,0]],"cut":2600,"q":3,"sweep":[0.35,0.45],"vib":[5,6,0],"wide":0.8},0.4],["Metais suaves",{"o":[["sawtooth",1,0.24,-6],["sawtooth",1,0.24,6],["triangle",1,0.2,0],["sawtooth",0.5,0.08,3]],"lp":[1.2,4.5,1.8],"q":1.5,"vib":[4.8,6,0.8],"wide":0.4},0.6],["Flautas",{"o":[["sine",1,0.45,-5],["triangle",1,0.22,5],["sine",2,0.09,2],["sine",3,0.03,0]],"vib":[5,13,0.35],"noise":[0.06,0,2200],"cut":5000,"wide":0.6},0.45],["Grave profundo",{"o":[["sine",0.25,0.45,0],["sine",0.5,0.5,3],["triangle",0.5,0.22,-5],["sawtooth",0.5,0.06,0]],"cut":380,"sweep":[0.07,0.2]},0.8],["Celestial",{"o":[["triangle",2,0.2,-11],["triangle",2,0.2,11],["sine",1,0.25,0],["sine",4,0.09,6],["sine",6,0.04,-5]],"cut":6500,"vib":[4.6,11,0],"trem":[0.9,0.15],"noise":[0.02,0,5000],"wide":1},1.8]];
 const PADLV={"Cordas": 1.9, "Brilhante": 2.6, "Analógico": 1.5, "Coral": 1.3, "Sintetizador 80": 1.8, "Metais suaves": 1.35, "Escuro": 1.2, "Shimmer": 1.15, "Flautas": 0.7, "Atmosfera": 0.85, "Órgão suave": 0.75, "Grave profundo": 0.5};
@@ -103,7 +105,7 @@ function layer(inst=NI('Piano de cauda'),o={}){const t=o.tid?I.findIndex((_,k)=>
   return{inst:i,tid:tidOf(i),on:o.on!==false,vol:num(o.vol,80),int:num(o.int,75),low:num(o.low,q[0],-12,12),mid:num(o.mid,q[1],-12,12),high:num(o.high,q[2],-12,12),oct:num(o.oct,0,-2,2),zone:['all','left','right'].includes(o.zone)?o.zone:'all',pan:num(o.pan,0,-100,100),lo:num(o.lo,0,0,127),hi:num(o.hi,127,0,127),vlo:num(o.vlo,1,1,127),vhi:num(o.vhi,127,1,127),mute:!!o.mute,solo:!!o.solo,tr:num(o.tr,0,-12,12),ch:num(o.ch,0,0,16),...Object.fromEntries(LFX.map(([k,,d])=>[k,num(o[k],d)]))}}
 function clean(p){p=p&&typeof p==='object'?p:{};const L=(Array.isArray(p.layers)?p.layers:[]).slice(0,6).map(l=>layer(l?.inst,l||{}));
   const fx={};for(const[k,,d]of FX)fx[k]=num(p.fx?.[k],d);
-  return{name:String(p.name||'').slice(0,30),layers:L.length?L:[layer()],fx,split:num(p.split,60,24,96),padvol:num(p.padvol,60),ptype:num(p.ptype,0,0,PADS.length-1),minor:!!p.minor}}
+  return{name:String(p.name||'').slice(0,30),layers:L.length?L:[layer()],fx,split:num(p.split,60,24,96),padvol:num(p.padvol,60),ptype:num(p.ptype,0,0,PADS.length-1),minor:!!p.minor,org:{d:Array.from({length:9},(_,i)=>num(p.org?.d?.[i],i<3?8:0,0,8)),les:num(p.org?.les,50),vib:num(p.org?.vib,0),fast:!!p.org?.fast,perc:!!p.org?.perc},arp:p.arp&&typeof p.arp==='object'?{...p.arp}:{},mac:[0,1].map(i=>Array.isArray(p.mac?.[i])?p.mac[i].slice(0,2):[])}}
 let projects=load('projects',null),cur=num(load('cur',-1),-1,-1,999);
 if(!Array.isArray(projects)){/* aproveita os timbres salvos na versão anterior */
   projects=load('presets',[]).map(x=>clean({name:x.name,layers:[{inst:x.inst}],fx:x.P,padvol:x.P?.pad}))}
@@ -177,6 +179,7 @@ function noteOn(n,vel=100,ch=0){audio();drop(n,()=>true,.05);if(live.size>=48){c
     if(!I[l.inst])return;const m=n+trans+l.tr+l.oct*12,out=chain(i).in,[name,w,a,dec,sus,smp]=I[l.inst],syn=SYN[name],ens=ENS[name],trim=TRIM[name]||1;
     let v,at=a,level=sus,decay=dec,sampled=true;
     if(smp?.slot!==undefined){const x=slots[smp.slot];if(!x?.buffer)return;v=source(m,x.buffer,x.root,x.vol/80,out,x.loop,x);at=Math.max(.005,smpv(x,'atk'))}
+    else if(smp?.organ){v=organVoice(m,out);at=.008;level=1;sampled=true}
     else if(smp){loadInst(l.inst);const b=buffers[smp.id]||{},ks=Object.keys(b).map(Number);if(!ks.length)return;const k=ks.reduce((x,y)=>Math.abs(y-m)<Math.abs(x-m)?y:x);v=source(m,b[k],k,smp.g*trim,out)}
     else if(ens){loadInst(l.inst);v=ensemble(m,ens.parts,trim,out);if(!v)return;at=ens.a}
     else{sampled=false;const p=syn||{o:w};v=voice(m,p,out,.5*trim);at=p.a??a;level=p.s??sus;decay=p.d??dec}
@@ -273,7 +276,7 @@ $('add').onclick=()=>{audio();P.layers.push(layer(NI('Synth Strings'),{vol:60}))
 function drawFx(){const box=$('fx');box.textContent='';for(const[k,t]of FX){const[w,r]=hbar(k,t);box.append(w);slider(r,0,100,()=>P.fx[k],v=>P.fx[k]=v)}
   slider($('padvol'),0,100,()=>P.padvol,v=>P.padvol=v)}
 /* ---------- timbres importados (slots guardados no navegador) ---------- */
-const filled=(i,now)=>i<BASE_N||!!slots[i-BASE_N]||i===now;
+const filled=(i,now)=>i<BASE_N||i>=BASE_N+NSLOT||!!slots[i-BASE_N]||i===now;
 let dbp;const db=()=>dbp||=new Promise((ok,no)=>{const r=indexedDB.open('teclado-lab',1);r.onupgradeneeded=()=>r.result.createObjectStore('slots');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('slots',mode),r=fn(t.objectStore('slots'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
 async function persist(k){const x=slots[k];try{if(!x)await tx('readwrite',o=>o.delete(k));else{const{buffer,...data}=x;await tx('readwrite',o=>o.put(data,k))}return true}catch{stat('O navegador não deixou guardar. O timbre vale só até fechar a página.');return false}}
@@ -344,21 +347,22 @@ $('gen').onclick=()=>{audio();const k=$('style').value,s=STYLES[k];let name=k,n=
 function download(data,file){const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download=file;a.click()}
 const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)});
 $('export').onclick=async()=>{const sl=[];for(let k=0;k<NSLOT;k++){const x=slots[k];if(x){const{buffer,blob,...d}=x;sl.push({...d,k,data:await b64(blob)})}}
-  download({projects:projects.length?projects:[{...P,name:P.name||'Projeto 1'}],map,cfg,slots:sl},'backup-teclado-lab.json')};
-$('import').onchange=async()=>{try{const j=JSON.parse(await $('import').files[0].text()),l=[].concat(j.projects||j).filter(p=>p&&Array.isArray(p.layers)).map(clean);if(!l.length)throw 0;
+  download({projects:projects.length?projects:[{...P,name:P.name||'Projeto 1'}],map,cfg,sets,slots:sl},'backup-teclado-lab.json')};
+$('import').onchange=async()=>{try{const j=JSON.parse(await $('import').files[0].text()),l=[].concat(j.projects||j).filter(p=>p&&Array.isArray(p.layers)).map(clean);if(!l.length&&!j.sets)throw 0;
   let falhas=0;for(const x of Array.isArray(j.slots)?j.slots:[]){const k=x?.k;if(!Number.isInteger(k)||k<0||k>=NSLOT||!String(x.data).startsWith('data:'))continue;
     if(slots[k]&&!confirm('Substituir o áudio do slot '+(k+1)+' ("'+slots[k].name+'")?'))continue;
     try{audio();const blob=await(await fetch(x.data)).blob(),buffer=await ac.decodeAudioData(await blob.arrayBuffer());
       slots[k]={name:String(x.name||'Slot '+(k+1)).slice(0,30),root:num(x.root,60,24,96),vol:num(x.vol,SLOTVOL,0,150),loop:!!x.loop,...Object.fromEntries(Object.keys(SMP).map(f=>[f,smpv(x,f)])),blob,buffer};slotName(k);if(!await persist(k))falhas++}catch{falhas++}}
+  for(const x of Array.isArray(j.sets)?j.sets:[])if(Array.isArray(x?.songs)&&x.songs.length)sets.push({name:String(x.name||'Importada').slice(0,30),songs:x.songs.map(m=>({name:String(m?.name||'Música'),tom:String(m?.tom||''),bpm:num(m?.bpm,120,40,240),obs:String(m?.obs||''),p:clean(m?.p)}))});saveSets();drawSets();
   projects.push(...l.map(p=>({...p,name:p.name||'Importado'})));keep('projects',projects);drawProjects();drawSlots();drawMixer();
   if(j.map&&confirm('Restaurar também o mapeamento MIDI do arquivo?')){map={};for(const k in j.map)if(/^(cc|note|pc):\d+:\d+$/.test(k)&&typeof j.map[k]==='string'&&label(j.map[k]))map[k]=j.map[k];keep('midimap',map);drawMaps()}
   stat(l.length+' projeto(s) importado(s).'+(falhas?' '+falhas+' áudio(s) falharam.':''))}catch{stat('Arquivo de projetos inválido.')}$('import').value=''};
 
 /* ---------- MIDI e mapeamento ---------- */
 let cfg=load('cfg',{}),map=load('midimap',{}),learning=false,target=null,access=null;const last={};
-const BUTTON=/^(L\d\.on|pad\.\d+|padstop|panic|prev|next|octup|octdown)$/;
+const BUTTON=/^(L\d\.on|pad\.\d+|padstop|panic|prev|next|octup|octdown|songprev|songnext|fade)$/;
 function label(t){const[a,b]=t.split('.');if(a==='pad')return'Pad '+N[b];if(/^L\d$/.test(a))return'Camada '+(+a[1]+1)+' · '+({on:'liga/desliga',vol:'volume',int:'intensidade',low:'grave',mid:'médio',high:'agudo',...Object.fromEntries(LFX.map(([k,t])=>[k,t.toLowerCase()]))})[b];
-  return FX.find(f=>f[0]===a)?.[1]||({padvol:'Volume do pad',padstop:'Parar pad',panic:'Silenciar tudo',prev:'Projeto anterior',next:'Próximo projeto',octup:'Oitava +',octdown:'Oitava −'})[a]}
+  return FX.find(f=>f[0]===a)?.[1]||({padvol:'Volume do pad',padstop:'Parar pad',panic:'Silenciar tudo',prev:'Projeto anterior',next:'Próximo projeto',octup:'Oitava +',octdown:'Oitava −',songprev:'Música anterior',songnext:'Próxima música',fade:'Fade out',macro1:'Macro 1',macro2:'Macro 2'})[a]}
 const keyName=k=>{const[t,c,n]=k.split(':');return(t==='cc'?'CC ':t==='note'?'Nota ':'PC ')+n+' (canal '+(+c+1)+')'};
 function drawMaps(){const b=$('maps');b.textContent=Object.keys(map).length?'':'Nada mapeado ainda.';for(const k in map){const x=el('button',label(map[k])+' ← '+keyName(k)+' ✕');x.style.margin='0 6px 6px 0';x.onclick=()=>{delete map[k];keep('midimap',map);drawMaps()};b.append(x)}}
 function setLearn(on){learning=on;target=null;document.body.classList.toggle('learning',on);document.querySelector('.wait')?.classList.remove('wait');$('learn').className=on?'on':'';stat(on?'Toque no controle da tela que você quer mapear.':'Mapeamento encerrado.')}
@@ -369,7 +373,7 @@ function assign(key){for(const k in map)if(map[k]===target)delete map[k];map[key
 function run(t,value,press){
   if(t.startsWith('L')&&t.endsWith('.on')){const i=+t[1];if(press||(cfg.latch&&press===false))toggleLayer(i,cfg.latch?press:undefined);return}
   if(BUTTON.test(t)){if(!(press||(cfg.latch&&press===false)))return;const[a,b]=t.split('.');
-    if(a==='pad')togglePad(+b);else({padstop:()=>playPad(null),panic,prev:()=>step(-1),next:()=>step(1),octup:()=>$('up').click(),octdown:()=>$('down').click()})[a]();return}
+    if(a==='pad')togglePad(+b);else if(a==='fade')fade();else if(a.startsWith('song'))stepSong(a==='songnext'?1:-1);else({padstop:()=>playPad(null),panic,prev:()=>step(-1),next:()=>step(1),octup:()=>$('up').click(),octdown:()=>$('down').click()})[a]();return}
   const b=binds[t];if(b)b.set(Math.round(b.min+value/127*(b.max-b.min)))}
 const monLog=[];
 function monitor(s,a,b){if(!$('monbox').open)return;const t={128:'Nota solta',144:'Nota',160:'Aftertouch poli',176:'CC',192:'Program',208:'Aftertouch',224:'Pitch bend'}[s&240];monLog.unshift(t+' · canal '+((s&15)+1)+' · '+a+' '+b);monLog.length=Math.min(monLog.length,12);$('mon').textContent=monLog.join('\n')}
@@ -381,7 +385,7 @@ function onMidi({data}){let[s,a,b=0]=data;if(s===0xF8)return clockIn(performance
     return run(map[key],type===0xB0?b:127,press)}
   if(cfg.chan&&ch!==cfg.chan-1)return;
   send([type|((cfg.outch||1)-1),...(type===0xC0||type===0xD0?[a]:[a,b])]);
-  if(isOn)noteOn(a,b,ch+1);else if(isOff)noteOff(a);
+  if(isOn)keyOn(a,b,ch+1);else if(isOff)keyOff(a);
   else if(type===0xB0){if(a===64)setSustain(b>63);else if(a===11)expression(b/127);else if(a===1){wheel=b;modulation()}else if(a===121){wheel=touchP=bend=0;setSustain(false);expression(1);modulation()}else if(a===120||a===123)for(const n of[...live.keys()])noteOff(n)}
   else if(type===0xC0)openProject(a);
   else if(type===0xD0){touchP=a;modulation()}
@@ -415,7 +419,7 @@ function setDelay(bpm){if(ac&&cfg.dsync&&bpm)delayNode.delayTime.setTargetAtTime
 /* agenda os pulsos com antecedência para o tempo não oscilar */
 function clockOut(){clearInterval(ckTimer);ckTimer=null;if(!cfg.ckout||!out)return;ckNext=performance.now();
   ckTimer=setInterval(()=>{const now=performance.now();if(ckNext<now-100)ckNext=now;while(ckNext<now+150){send([0xF8],ckNext);ckNext+=60000/cfg.bpm/24}},40)}
-function clockIn(t){if(ticks.length&&t-ticks[ticks.length-1]>500)ticks=[];ticks.push(t);if(ticks.length<25)return;const bpm=Math.round(60000/(t-ticks[0]));ticks=[t];$('ckin').textContent='Clock recebido: '+bpm+' BPM';setDelay(bpm)}
+function clockIn(t){if(ticks.length&&t-ticks[ticks.length-1]>500)ticks=[];ticks.push(t);if(ticks.length<25)return;const bpm=Math.round(60000/(t-ticks[0]));ticks=[t];$('ckin').textContent='Clock recebido: '+bpm+' BPM';extBpm=bpm;setDelay(bpm)}
 cfg.bpm=num(cfg.bpm,120,40,240);cfg.outch=num(cfg.outch,1,1,16);cfg.ignore=Array.isArray(cfg.ignore)?cfg.ignore:[];cfg.remap=cfg.remap&&typeof cfg.remap==='object'?cfg.remap:{};
 const saveCfg=()=>keep('cfg',cfg);
 fill('outch',range(1,16).map(n=>[n,n]),cfg.outch,v=>{outOff();cfg.outch=v;saveCfg()});
@@ -431,23 +435,23 @@ addEventListener('pagehide',outOff);
 /* ---------- teclado na tela e do computador ---------- */
 function drawKeys(){const box=$('keys');box.textContent='';let w=0;for(let i=0;i<=24;i++){const n=12*(oct+1)+i,black=[1,3,6,8,10].includes(i%12),d=el('div',undefined,black?'b':'');d.dataset.n=n;if(black)d.style.left=(w/15*100)+'%';else w++;box.append(d)}}
 const touch=new Map();
-$('keys').onpointerdown=e=>{const n=+e.target.dataset.n;if(!n)return;e.target.releasePointerCapture(e.pointerId);touch.set(e.pointerId,n);noteOn(n);local(n,true)};
-for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(touch.has(e.pointerId)){noteOff(touch.get(e.pointerId));local(touch.get(e.pointerId),false);touch.delete(e.pointerId)}});
+$('keys').onpointerdown=e=>{const n=+e.target.dataset.n;if(!n)return;e.target.releasePointerCapture(e.pointerId);touch.set(e.pointerId,n);keyOn(n);local(n,true)};
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(touch.has(e.pointerId)){keyOff(touch.get(e.pointerId));local(touch.get(e.pointerId),false);touch.delete(e.pointerId)}});
 $('down').onclick=()=>{oct=Math.max(1,oct-1);drawKeys()};$('up').onclick=()=>{oct=Math.min(6,oct+1);drawKeys()};
 const PC='awsedftgyhujk',PADKEYS='1234567890-=',pressed={};
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||learning||e.target.matches('select,input:not([type=range]):not([type=checkbox])'))return;
   const k=e.key.toLowerCase(),p=PADKEYS.indexOf(k);if(p>=0)return togglePad(p);
   if(k===' '&&!e.target.matches('button,input')){e.preventDefault();return playPad(null)}
-  const i=PC.indexOf(k);if(i<0)return;pressed[e.code]=12*(oct+1)+i;noteOn(pressed[e.code]);local(pressed[e.code],true)});
-addEventListener('keyup',e=>{if(pressed[e.code]){noteOff(pressed[e.code]);local(pressed[e.code],false);delete pressed[e.code]}});
+  const i=PC.indexOf(k);if(i<0)return;pressed[e.code]=12*(oct+1)+i;keyOn(pressed[e.code]);local(pressed[e.code],true)});
+addEventListener('keyup',e=>{if(pressed[e.code]){keyOff(pressed[e.code]);local(pressed[e.code],false);delete pressed[e.code]}});
 let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('install').hidden=false});$('install').onclick=()=>{ev.prompt();$('install').hidden=true};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
-function route(){const page=['mesa','importar'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';document.body.classList.toggle('mesa',page==='mesa');document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
-  for(const n of['inicio','mesa','importar']){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
+function route(){const all=['inicio','timbres','mesa','midi','setlist','palco','config'];let page=location.hash.slice(1);if(page==='importar')page='timbres';if(!all.includes(page))page='inicio';document.body.classList.toggle('mesa',page==='mesa');document.querySelectorAll('[data-page]').forEach(x=>x.hidden=!x.dataset.page.split(' ').includes(page));
+  for(const n of all){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 for(const c of['Todos','Favoritos',...Object.keys(CAT),'Importados'])$('cat').append(el('option',c));
 $('cat').onchange=()=>{cat=$('cat').value;drawQuick()};$('busca').oninput=()=>{busca=$('busca').value;drawQuick()};
 $('split').addEventListener('change',drawRanges);
 drawKeys();drawProjects();drawMaps();show();drawSlots();loadSlots();
-</script></body></html>
+</script><script src="fases.js"></script></body></html>
