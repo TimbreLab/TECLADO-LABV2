@@ -35,7 +35,7 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 <section class="card" data-page="inicio"><h2>Projeto</h2><div class="row"><select id="proj" aria-label="Projetos salvos"></select><input id="pname" placeholder="Nome do projeto" aria-label="Nome do projeto" maxlength="30"><button id="save">Salvar</button><button id="saveas">Salvar como novo</button><button id="del">Apagar</button><button id="prev" data-map="prev">◀ Anterior</button><button id="next" data-map="next">Próximo ▶</button></div>
 <div class="row" style="margin-top:8px"><select id="style" aria-label="Estilo para gerar"></select><button id="gen">Gerar projeto</button><button id="export">Exportar arquivo</button><label>Importar <input type="file" id="import" accept=".json"></label></div></section>
 
-<section class="card" data-page="inicio"><h2>Timbres</h2><div class="row" id="quicklayers"></div><div class="row" id="timbres" style="margin-top:10px"></div><p>Escolha a camada e toque num timbre. Para juntar timbres, adicione outra camada.</p></section>
+<section class="card" data-page="inicio"><h2>Timbres</h2><div class="row" id="quicklayers"></div><div class="row" style="margin-top:10px"><input id="busca" type="search" placeholder="Buscar timbre" aria-label="Buscar timbre"><select id="cat" aria-label="Categoria"></select><button id="fav"></button></div><div class="row" id="timbres" style="margin-top:10px"></div><p>Escolha a camada e toque num timbre. Para juntar timbres, adicione outra camada.</p></section>
 
 <section class="card" id="pads"><h2>Pads rápidos</h2><div class="pads" id="grid"></div><div class="row"><button id="maj">Maiores</button><button id="min">Menores</button><select id="ptype" aria-label="Tipo de pad"></select><button id="stop" data-map="padstop">Parar pad</button></div><div class="h" style="margin-top:8px"><span>Volume</span><input type="range" id="padvol" data-map="padvol" aria-label="Volume do pad"><output></output></div></section>
 
@@ -45,7 +45,7 @@ body.mesa .pads{grid-template-columns:repeat(3,1fr)}body.mesa #pads .row>*{flex:
 
 <section class="card" data-page="importar" hidden><h2>Importar timbres</h2><p>Escolha um áudio (de preferência uma única nota) em um slot, dê um nome e informe a nota gravada. O timbre aparece na lista de timbres e fica salvo neste navegador.</p><div id="slots"></div></section>
 
-<section class="card" id="kb"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div class="keys" id="keys"></div></section>
+<section class="card" id="kb"><div class="row"><h2 style="margin:0">Teclado</h2><button id="down" data-map="octdown">Oitava −</button><button id="up" data-map="octup">Oitava +</button><span class="mut">Notas: A W S E D F T G Y H U J K · Pads: 1 a 9, 0, -, = · Parar pad: espaço</span></div><div id="ranges" aria-label="Faixa de cada camada"></div><div class="keys" id="keys"></div></section>
 
 <section class="card" data-page="inicio"><h2>Controlador e mapeamento</h2><div class="row"><label>Entrada <select id="dev"><option value="">Todas</option></select></label><label>Canal das teclas <select id="chan"></select></label><label>Transpor <select id="trans"></select></label><label>Divisão do teclado <select id="split"></select></label></div>
 <p><label><input type="checkbox" id="latch"> Meus botões já alternam sozinhos entre ligado e desligado</label></p>
@@ -99,7 +99,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('tl-'+k))??d}catch
 /* ---------- projeto ---------- */
 const tidOf=i=>I[i][5]?.slot!==undefined?'slot:'+I[i][5].slot:I[i][0];
 function layer(inst=NI('Piano de cauda'),o={}){const t=o.tid?I.findIndex((_,k)=>tidOf(k)===o.tid):-1,i=t>=0?t:num(inst,0,0,I.length-1),q=EQ[I[i]?.[0]]||[0,0,0];
-  return{inst:i,tid:tidOf(i),on:o.on!==false,vol:num(o.vol,80),int:num(o.int,75),low:num(o.low,q[0],-12,12),mid:num(o.mid,q[1],-12,12),high:num(o.high,q[2],-12,12),oct:num(o.oct,0,-2,2),zone:['all','left','right'].includes(o.zone)?o.zone:'all'}}
+  return{inst:i,tid:tidOf(i),on:o.on!==false,vol:num(o.vol,80),int:num(o.int,75),low:num(o.low,q[0],-12,12),mid:num(o.mid,q[1],-12,12),high:num(o.high,q[2],-12,12),oct:num(o.oct,0,-2,2),zone:['all','left','right'].includes(o.zone)?o.zone:'all',pan:num(o.pan,0,-100,100),lo:num(o.lo,0,0,127),hi:num(o.hi,127,0,127),vlo:num(o.vlo,1,1,127),vhi:num(o.vhi,127,1,127),mute:!!o.mute,solo:!!o.solo,tr:num(o.tr,0,-12,12),ch:num(o.ch,0,0,16)}}
 function clean(p){p=p&&typeof p==='object'?p:{};const L=(Array.isArray(p.layers)?p.layers:[]).slice(0,6).map(l=>layer(l?.inst,l||{}));
   const fx={};for(const[k,,d]of FX)fx[k]=num(p.fx?.[k],d);
   return{name:String(p.name||'').slice(0,30),layers:L.length?L:[layer()],fx,split:num(p.split,60,24,96),padvol:num(p.padvol,60),ptype:num(p.ptype,0,0,PADS.length-1),minor:!!p.minor}}
@@ -124,9 +124,9 @@ function audio(){
 }
 function chain(i){if(chains[i])return chains[i];const f=(type,freq)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=freq;return b};
   const low=f('lowshelf',220),mid=f('peaking',1100),high=f('highshelf',4200),tone=f('lowpass',8000),vol=ac.createGain();mid.Q.value=.8;tone.Q.value=.5;
-  low.connect(mid).connect(high).connect(tone).connect(vol).connect(filt);return chains[i]={in:low,low,mid,high,tone,vol}}
+  low.connect(mid).connect(high).connect(tone).connect(vol);const pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();vol.connect(pan).connect(filt);return chains[i]={pan,in:low,low,mid,high,tone,vol}}
 function apply(){if(!ac)return;const F=P.fx;master.gain.value=F.vol/100*.6;padBus.gain.value=P.padvol/100;filt.frequency.value=80*2**(F.cut/100*7.8);rev.gain.value=F.rev/100;dly.gain.value=F.dly/100*.7;
-  P.layers.forEach((l,i)=>{const c=chain(i);c.low.gain.value=l.low;c.mid.gain.value=l.mid;c.high.gain.value=l.high;c.tone.frequency.value=600*2**(l.int/100*5);c.vol.gain.value=(l.vol/80)**2*(.6+l.int/100*.55)})}
+  P.layers.forEach((l,i)=>{const c=chain(i);c.low.gain.value=l.low;c.mid.gain.value=l.mid;c.high.gain.value=l.high;if(c.pan.pan)c.pan.pan.value=l.pan/100;c.tone.frequency.value=600*2**(l.int/100*5);c.vol.gain.value=(l.vol/80)**2*(.6+l.int/100*.55)})}
 const freq=n=>440*2**((n-69)/12);
 const buffers={};
 function loadSet(id,notes,name){if(buffers[id])return;const b=buffers[id]={};stat('Carregando '+name+'…');
@@ -162,9 +162,10 @@ const live=new Map(),held=new Set();
 const paint=(n,on)=>document.querySelector(`[data-n="${n}"]`)?.classList.toggle('on',on);
 const relTime=()=>.05+P.fx.rel/100*3;
 function drop(n,filter,t){const list=live.get(n);if(!list)return;const rest=list.filter(v=>{if(!filter(v))return true;release(v,t);return false});rest.length?live.set(n,rest):live.delete(n)}
-function noteOn(n,vel=100){audio();drop(n,()=>true,.05);if(live.size>=48){const old=[...live.keys()].find(k=>!held.has(k))??live.keys().next().value;drop(old,()=>true,.05)}held.add(n);paint(n,true);const list=[];
-  P.layers.forEach((l,i)=>{if(!l.on||(l.zone==='left'&&n>=P.split)||(l.zone==='right'&&n<P.split))return;
-    if(!I[l.inst])return;const m=n+trans+l.oct*12,out=chain(i).in,[name,w,a,dec,sus,smp]=I[l.inst],syn=SYN[name],ens=ENS[name],trim=TRIM[name]||1;
+const audible=l=>l.on&&!l.mute&&(l.solo||!P.layers.some(q=>q.solo&&q.on));
+function noteOn(n,vel=100,ch=0){audio();drop(n,()=>true,.05);if(live.size>=48){const old=[...live.keys()].find(k=>!held.has(k))??live.keys().next().value;drop(old,()=>true,.05)}held.add(n);paint(n,true);const list=[];
+  P.layers.forEach((l,i)=>{if(!audible(l)||n<l.lo||n>l.hi||vel<l.vlo||vel>l.vhi||(ch&&l.ch&&l.ch!==ch)||(l.zone==='left'&&n>=P.split)||(l.zone==='right'&&n<P.split))return;
+    if(!I[l.inst])return;const m=n+trans+l.tr+l.oct*12,out=chain(i).in,[name,w,a,dec,sus,smp]=I[l.inst],syn=SYN[name],ens=ENS[name],trim=TRIM[name]||1;
     let v,at=a,level=sus,decay=dec,sampled=true;
     if(smp?.slot!==undefined){const x=slots[smp.slot];if(!x?.buffer)return;v=source(m,x.buffer,x.root,x.vol/80,out,x.loop);at=.005}
     else if(smp){loadInst(l.inst);const b=buffers[smp.id]||{},ks=Object.keys(b).map(Number);if(!ks.length)return;const k=ks.reduce((x,y)=>Math.abs(y-m)<Math.abs(x-m)?y:x);v=source(m,b[k],k,smp.g*trim,out)}
@@ -209,27 +210,54 @@ function hbar(map,label){const w=el('div',undefined,'h'),i=el('input');i.dataset
 function select(opts,value,label,onchange){const s=el('select');for(const[v,t]of opts){const o=el('option',t);o.value=v;s.append(o)}s.value=value;s.setAttribute('aria-label',label);s.onchange=()=>onchange(s.value);return s}
 function toggleLayer(i,on){const l=P.layers[i];if(!l)return;l.on=on??!l.on;if(!l.on)for(const n of[...live.keys()])drop(n,v=>v.layer===i,.1);else loadInst(l.inst);work();drawMixer()}
 function setInst(i,v){const l=P.layers[i];if(!l)return;for(const n of[...live.keys()])drop(n,z=>z.layer===i,.1);const q=layer(v);Object.assign(l,{inst:q.inst,tid:q.tid,low:q.low,mid:q.mid,high:q.high});audio();loadInst(l.inst);apply();work();drawMixer()}
+const openDet=new Set();
+const dropAll=()=>{for(const n of[...live.keys()])drop(n,()=>true,.1)};
+function remapLayers(fn){const m2={};for(const k in map){const g=/^L(\d)(\..+)$/.exec(map[k]);if(!g)m2[k]=map[k];else{const j=fn(+g[1]);if(j<6)m2[k]='L'+j+g[2]}}map=m2;keep('midimap',map);drawMaps()}
+function moveLayer(i,d){const j=i+d;if(!P.layers[j])return;dropAll();[P.layers[i],P.layers[j]]=[P.layers[j],P.layers[i]];remapLayers(k=>k===i?j:k===j?i:k);openDet.clear();apply();work();drawMixer()}
+function dupLayer(i){if(P.layers.length>=6)return;dropAll();remapLayers(k=>k>i?k+1:k);P.layers.splice(i+1,0,{...P.layers[i],solo:false});openDet.clear();apply();work();drawMixer()}
+function extras(l,i){const d=el('details');d.open=openDet.has(i);d.ontoggle=()=>d.open?openDet.add(i):openDet.delete(i);d.append(el('summary','Faixa, pan e canal'));
+  const add=(t,opts,key)=>{const w=el('label',t);const c=select(opts,l[key],t,v=>{dropAll();l[key]=+v;apply();work();drawRanges()});c.style.width='100%';w.append(c);d.append(w)};
+  const notas=range(0,127).map(n=>[n,noteName(n)]),vel=range(1,127).map(n=>[n,n]);
+  add('Da nota',notas,'lo');add('Até a nota',notas,'hi');add('Força mínima',vel,'vlo');add('Força máxima',vel,'vhi');
+  add('Pan',range(-10,10).map(n=>[n*10,n?(n<0?'E ':'D ')+Math.abs(n*10):'Centro']),'pan');add('Transpor',range(-12,12).map(n=>[n,n]),'tr');add('Canal MIDI',[[0,'Todos'],...range(1,16).map(n=>[n,n])],'ch');return d}
+function layerButtons(l,i){const w=el('div',undefined,'row');
+  const b=(t,label,fn,on)=>{const x=el('button',t,on?'on':'');x.setAttribute('aria-label',label);x.onclick=fn;w.append(x);return x};
+  const flag=k=>()=>{dropAll();l[k]=!l[k];work();drawMixer()};
+  b('M','Mudo',flag('mute'),l.mute);b('S','Solo',flag('solo'),l.solo);b('⧉','Duplicar camada',()=>dupLayer(i)).disabled=P.layers.length>=6;
+  b('◀','Mover para a esquerda',()=>moveLayer(i,-1)).disabled=!i;b('▶','Mover para a direita',()=>moveLayer(i,1)).disabled=i===P.layers.length-1;return w}
+/* faixa de cada camada num teclado de 88 teclas (Lá0 a Dó8) */
+function drawRanges(){const box=$('ranges');box.textContent='';P.layers.forEach((l,i)=>{let a=Math.max(21,l.lo),z=Math.min(108,l.hi);if(l.zone==='left')z=Math.min(z,P.split-1);if(l.zone==='right')a=Math.max(a,P.split);
+  const row=el('div');row.style.cssText='position:relative;height:18px;margin-top:3px;background:#0c111a;font-size:11px';
+  const bar=el('div',(i+1)+'. '+I[l.inst][0]);bar.style.cssText=`position:absolute;height:100%;overflow:hidden;white-space:nowrap;padding-left:4px;color:#001318;border-radius:4px;background:hsl(${(187+i*61)%360} 90% 60%);left:${(a-21)/88*100}%;width:${Math.max(0,z-a+1)/88*100}%;opacity:${audible(l)?1:.3}`;row.append(bar);box.append(row)})}
+/* biblioteca: categorias, busca e favoritos */
+const CAT={Piano:['Piano de cauda'],'Piano elétrico':['Piano elétrico','EP Tine','EP Anos 80','Clav'],'Órgão':['Órgão','Órgão real','Acordeão'],Cordas:['Cordas','Synth Strings','Violino','Violoncelo','Harpa','Violão nylon','Guitarra'],Metais:['Metais','Synth Brass','Saxofone','Trompete','Trompa','Flauta'],Synth:['Synth lead','Super Saw'],Baixo:['Baixo','Synth Bass','Baixo elétrico'],Sinos:['Sinos','Xilofone']};
+let favs=load('fav',[]),cat='Todos',busca='';if(!Array.isArray(favs))favs=[];
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function inLib(i){const n=I[i][0],slot=I[i][5]?.slot!==undefined;if(busca&&!norm(n).includes(norm(busca)))return false;
+  return cat==='Todos'||(cat==='Favoritos'?favs.includes(tidOf(i)):cat==='Importados'?slot:!!CAT[cat]?.includes(n))}
 /* seleção rápida de timbres na tela inicial */
 let sel=0;
 function drawQuick(){const a=$('quicklayers'),b=$('timbres');a.textContent='';b.textContent='';sel=Math.min(sel,P.layers.length-1);const l=P.layers[sel],nome=x=>I[x][0];
   P.layers.forEach((q,i)=>{const c=el('button',(i+1)+'. '+nome(q.inst)+(q.on?'':' (desligada)'),i===sel?'on':'');c.setAttribute('aria-pressed',i===sel);c.onclick=()=>{sel=i;drawQuick()};a.append(c)});
   const add=el('button','+ Camada');add.disabled=P.layers.length>=6;add.onclick=()=>{sel=P.layers.length;$('add').click()};
   const on=el('button',l.on?'Desligar camada':'Ligar camada');on.onclick=()=>toggleLayer(sel);a.append(add,on);
-  I.map((x,i)=>[i,x[0]]).filter(([i])=>filled(i,l.inst)).forEach(([i,t])=>{const c=el('button',t,l.inst===i?'on':'');c.setAttribute('aria-pressed',l.inst===i);c.onclick=()=>setInst(sel,i);b.append(c)})}
+  I.map((x,i)=>[i,x[0]]).filter(([i])=>filled(i,l.inst)&&inLib(i)).forEach(([i,t])=>{const c=el('button',t,l.inst===i?'on':'');c.setAttribute('aria-pressed',l.inst===i);c.onclick=()=>setInst(sel,i);b.append(c)});
+  if(!b.children.length)b.append(el('span','Nenhum timbre aqui.','mut'));$('fav').textContent=favs.includes(l.tid)?'★ Tirar dos favoritos':'☆ Favoritar timbre';
+  $('fav').onclick=()=>{favs=favs.includes(l.tid)?favs.filter(x=>x!==l.tid):[...favs,l.tid];keep('fav',favs);drawQuick()}}
 function drawMixer(){const m=$('mixer');m.textContent='';for(const k in binds)if(k.startsWith('L'))delete binds[k];
   P.layers.forEach((l,i)=>{const s=el('div',undefined,'strip'+(l.on?'':' off')),head=el('div',undefined,'row');
     const on=el('button',l.on?'Ligado':'Desligado',l.on?'on':'');on.dataset.map='L'+i+'.on';on.setAttribute('aria-pressed',l.on);on.onclick=()=>toggleLayer(i);
-    const x=el('button','✕');x.setAttribute('aria-label','Remover camada '+(i+1));x.disabled=P.layers.length<2;x.onclick=()=>{panic();P.layers.splice(i,1);const m2={};for(const k in map){const g=/^L(\d)(\..+)$/.exec(map[k]);if(!g)m2[k]=map[k];else if(+g[1]!==i)m2[k]='L'+(g[1]>i?g[1]-1:g[1])+g[2]}map=m2;keep('midimap',map);drawMaps();work();apply();drawMixer()};
-    head.style.justifyContent='space-between';head.append(on,x);
+    const x=el('button','✕');x.setAttribute('aria-label','Remover camada '+(i+1));x.disabled=P.layers.length<2;x.onclick=()=>{panic();P.layers.splice(i,1);map=Object.fromEntries(Object.entries(map).filter(([,t])=>!t.startsWith('L'+i+'.')));remapLayers(k=>k>i?k-1:k);openDet.clear();work();apply();drawMixer()};
+    head.style.justifyContent='space-between';head.append(on,x);s.append(layerButtons(l,i));
     const opts=I.map((q,k)=>[k,q[0]]).filter(([k])=>filled(k,l.inst));
     const inst=select(opts,l.inst,'Timbre da camada '+(i+1),v=>setInst(i,+v));
     const f=el('div',undefined,'faders'),[vw,v]=fader('L'+i+'.vol','Volume'),[iw,it]=fader('L'+i+'.int','Intensid.');f.append(vw,iw);
-    s.append(head,inst,f);m.append(s);
+    s.prepend(head);s.append(inst,f);m.append(s);
     slider(v,0,100,()=>l.vol,x=>l.vol=x);slider(it,0,100,()=>l.int,x=>l.int=x);
     const eq=el('div',undefined,'knobs');for(const[k,t]of[['low','Grave'],['mid','Médio'],['high','Agudo']])eq.append(knob('L'+i+'.'+k,t,()=>l[k],x=>l[k]=x));s.append(eq);
     s.append(select([[-2,'2 oitavas abaixo'],[-1,'1 oitava abaixo'],[0,'Oitava normal'],[1,'1 oitava acima'],[2,'2 oitavas acima']],l.oct,'Oitava da camada',v=>{l.oct=+v;work()}),
-      select([['all','Teclado todo'],['left','Mão esquerda'],['right','Mão direita']],l.zone,'Região do teclado',v=>{l.zone=v;work()}))});
-  $('add').disabled=P.layers.length>=6;drawQuick()}
+      select([['all','Teclado todo'],['left','Mão esquerda'],['right','Mão direita']],l.zone,'Região do teclado',v=>{l.zone=v;work();drawRanges()}),extras(l,i))});
+  $('add').disabled=P.layers.length>=6;drawQuick();drawRanges()}
 $('add').onclick=()=>{audio();P.layers.push(layer(NI('Synth Strings'),{vol:60}));apply();loadAll();work();drawMixer()};
 function drawFx(){const box=$('fx');box.textContent='';for(const[k,t]of FX){const[w,r]=hbar(k,t);box.append(w);slider(r,0,100,()=>P.fx[k],v=>P.fx[k]=v)}
   slider($('padvol'),0,100,()=>P.padvol,v=>P.padvol=v)}
@@ -332,7 +360,7 @@ function onMidi({data}){let[s,a,b=0]=data;if(s===0xF8)return clockIn(performance
     return run(map[key],type===0xB0?b:127,press)}
   if(cfg.chan&&ch!==cfg.chan-1)return;
   send([type|((cfg.outch||1)-1),...(type===0xC0||type===0xD0?[a]:[a,b])]);
-  if(isOn)noteOn(a,b);else if(isOff)noteOff(a);
+  if(isOn)noteOn(a,b,ch+1);else if(isOff)noteOff(a);
   else if(type===0xB0){if(a===64)setSustain(b>63);else if(a===11)expression(b/127);else if(a===1){wheel=b;modulation()}else if(a===121){wheel=touchP=bend=0;setSustain(false);expression(1);modulation()}else if(a===120||a===123)for(const n of[...live.keys()])noteOff(n)}
   else if(type===0xC0)openProject(a);
   else if(type===0xD0){touchP=a;modulation()}
@@ -397,5 +425,8 @@ addEventListener('pointerdown',()=>{audio();loadAll()},{once:true});
 function route(){const page=['mesa','importar'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';document.body.classList.toggle('mesa',page==='mesa');document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
   for(const n of['inicio','mesa','importar']){$('nav-'+n).className=n===page?'on':'';$('nav-'+n).toggleAttribute('aria-current',n===page)}scrollTo(0,0)}
 addEventListener('hashchange',route);route();
+for(const c of['Todos','Favoritos',...Object.keys(CAT),'Importados'])$('cat').append(el('option',c));
+$('cat').onchange=()=>{cat=$('cat').value;drawQuick()};$('busca').oninput=()=>{busca=$('busca').value;drawQuick()};
+$('split').addEventListener('change',drawRanges);
 drawKeys();drawProjects();drawMaps();show();drawSlots();loadSlots();
 </script></body></html>
